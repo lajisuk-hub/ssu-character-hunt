@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PLACES, NEAR_METERS, TYPE_LABEL, PRACTICE, TALKS, passMinutes, talkById, MISSION_GROUPS, ALL_MISSIONS, youtubeId } from '../lib/content';
+import { PLACES, NEAR_METERS, TYPE_LABEL, PRACTICE, TALKS, passMinutes, talkById, MISSION_GROUPS, ALL_MISSIONS, youtubeId, HERO_CHARS } from '../lib/content';
 import { cleanName, cleanSid, loadPlayer, mergePlayer, savePlayer, uploadPhoto, elapsedMin } from '../lib/store';
 import MapView from './MapView';
 import Certificate from './Certificate';
@@ -345,7 +345,7 @@ function Start({ initial, onEnter }) {
   const go = async e => { e.preventDefault(); if (!ok || busy) return; setBusy(true); await onEnter(sid, name); setBusy(false); };
   return (
     <form className="page center start" onSubmit={go}>
-      <div className="hero-row">{PLACES.slice(0, 3).map(p => <img key={p.id} src={p.char.img} alt="" />)}</div>
+      <div className="hero-row">{HERO_CHARS.map(src => <img key={src} src={src} alt="" />)}</div>
       <p className="eyebrow">숭실대학교 교육대학원 유아교육전공</p>
       <h1>숭실 캠퍼스 실습</h1>
       <p className="muted">캐릭터 찾기 · 장소 미션 · 토론 쉼터<br />12월 12일(토) 15:00~17:00 · 2시간 자유 실습</p>
