@@ -178,7 +178,7 @@ export default function Game() {
   const left = PLACES.filter(p => !done[p.id]);
   const withDist = pos ? left.map(p => ({ p, d: meters(pos, p) })).sort((a, b) => a.d - b.d) : left.map(p => ({ p, d: null }));
   const next = withDist[0];
-  const near = !!pos && next && next.d <= NEAR_METERS + Math.min(pos.acc || 0, 25);
+  const near = !!pos && next && next.d <= (next.p.near || NEAR_METERS) + Math.min(pos.acc || 0, 25);
 
   const timer = (
     <div className={`timer ${passed ? 'ok' : ''}`}>
