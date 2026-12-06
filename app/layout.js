@@ -1,8 +1,11 @@
 import './globals.css';
 
 export const metadata = {
-  title: '숭실 캐릭터 찾기',
-  description: '숭실대 캠퍼스를 걸으며 유아교육과 캐릭터를 찾고 미션을 풀어요.',
+  title: '숭실 캠퍼스 실습',
+  description: '숭실대 캠퍼스를 걸으며 캐릭터를 찾고, 미션에 답하고, 토론 쉼터에서 생각을 나눠요.',
+  manifest: '/manifest.json',
+  appleWebApp: { capable: true, title: '캠퍼스 실습', statusBarStyle: 'default' },
+  icons: { icon: '/icon-192.png', apple: '/icon-192.png' },
 };
 export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#0a6cb0' };
 

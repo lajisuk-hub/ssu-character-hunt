@@ -1,10 +1,12 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import 'leaflet/dist/leaflet.css';
-import { PLACES } from '../lib/content';
+import { PLACES, TALKS } from '../lib/content';
 
 // 지도: 오픈스트리트맵(무료·키 없음). 찾은 곳은 캐릭터, 못 찾은 곳은 물음표로 보인다.
-export default function MapView({ pos, done }) {
+export default function MapView({ pos, done, onTalk }) {
+  const talkCb = useRef(onTalk);
+  talkCb.current = onTalk;
   const box = useRef(null);
   const map = useRef(null);
   const L = useRef(null);
@@ -29,6 +31,12 @@ export default function MapView({ pos, done }) {
       }).addTo(m);
       m.fitBounds(PLACES.map(p => [p.lat, p.lng]), { padding: [36, 36] });
       for (const p of PLACES) pins.current[p.id] = L.current.marker([p.lat, p.lng], { icon: icon(p, !!done[p.id]), keyboard: false }).addTo(m);
+      for (const t of TALKS.filter(x => x.lat != null)) {
+        L.current.marker([t.lat, t.lng], {
+          icon: L.current.divIcon({ className: '', iconSize: [40, 40], iconAnchor: [20, 20], html: '<div class="pin talk-pin">💬</div>' }),
+          title: t.name,
+        }).addTo(m).on('click', () => talkCb.current?.(t.id));
+      }
       map.current = m;
       if (pos) drawMe();
     });
