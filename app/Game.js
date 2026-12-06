@@ -572,9 +572,15 @@ function Task({ item, me, onDone, onBack }) {
     <div className="page mission">
       <header className="bar"><button className="plain" onClick={onBack}>← 미션</button><b>{item.groupName}</b></header>
       <span className="tag" style={{ alignSelf: 'flex-start' }}>{item.title}</span>
-      {item.type === 'video' && (yt
-        ? <div className="video"><iframe src={`https://www.youtube.com/embed/${yt}?rel=0&playsinline=1`} title={item.title} allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowFullScreen /></div>
-        : <div className="video empty">🎬 영상이 곧 들어가요</div>)}
+      {item.type === 'video' && (!yt
+        ? <div className="video empty">🎬 영상이 곧 들어가요</div>
+        : item.noEmbed
+          ? <a className="video thumb-link" href={`https://youtu.be/${yt}`} target="_blank" rel="noreferrer">
+              <img src={`https://img.youtube.com/vi/${yt}/hqdefault.jpg`} alt={`${item.title} 미리보기`} />
+              <span>▶ 유튜브에서 보기</span>
+            </a>
+          : <div className="video"><iframe src={`https://www.youtube.com/embed/${yt}?rel=0&playsinline=1`} title={item.title} allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowFullScreen /></div>)}
+      {item.type === 'video' && yt && <p className="small">{item.noEmbed ? '유튜브에서 영상을 다 본 뒤 이 화면으로 돌아와 답을 적어 주세요.' : <a href={`https://youtu.be/${yt}`} target="_blank" rel="noreferrer">유튜브에서 크게 보기</a>}</p>}
       <h2>{item.q}</h2>
       {needPhoto && (
         <div className="photo-box">
