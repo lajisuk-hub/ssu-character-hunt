@@ -1,7 +1,8 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PLACES, NEAR_METERS, TYPE_LABEL, PRACTICE, TALKS, passMinutes, talkById, MISSION_GROUPS, ALL_MISSIONS, youtubeId, HERO_CHARS } from '../lib/content';
-import { cleanName, cleanSid, loadPlayer, mergePlayer, savePlayer, uploadPhoto, elapsedMin } from '../lib/store';
+import { PLACES, NEAR_METERS, TYPE_LABEL, PRACTICE, TALKS, passMinutes, talkById, MISSION_GROUPS, ALL_MISSIONS, youtubeId, HERO_CHARS, INTRO_TEXT } from '../lib/content';
+import { cleanName, cleanSid, loadPlayer, mergePlayer, savePlayer, uploadPhoto, uploadBlob, elapsedMin, loadVisits, visitMin } from '../lib/store';
+import { Recorder, DrawPad } from './Extras';
 import MapView from './MapView';
 import Certificate from './Certificate';
 import Talk from './Talk';
@@ -84,19 +85,36 @@ export default function Game() {
   }, []);
   useEffect(() => {
     if (!me?.startedAt || me.returnedAt) return;
-    const mins = elapsedMin(me, now);
-    const step = Math.min(Math.floor(mins / 30) * 30, PRACTICE.minutes);
-    if (step < 30) return;
-    const key = `ssu-alarm-${me.sid}-${me.name}`;
-    let last = 0;
-    try { last = +localStorage.getItem(key) || 0; } catch { /* 무시 */ }
-    if (step <= last) return;
-    try { localStorage.setItem(key, String(step)); } catch { /* 무시 */ }
-    setAlarm(step);
-    try { navigator.vibrate?.([300, 150, 300]); } catch { /* 무시 */ }
+    const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+    const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* 무시 */ } };
+    let next = null;
+    // ① 모두 같은 시각 알림: 16:30 「30분 남았어요」, 17:00 「끝났어요」 — 실습을 시작한 그날만
+    const day = new Date(me.startedAt).toDateString();
+    if (new Date(now).toDateString() === day) {
+      for (const [kind, clock] of [['end', PRACTICE.endClock], ['warn', PRACTICE.warnClock]]) {
+        const [h, m] = clock.split(':').map(Number);
+        const at = new Date(now); at.setHours(h, m, 0, 0);
+        const key = `ssu-clock-${me.sid}-${me.name}-${day}-${kind}`;
+        if (now >= at.getTime() && me.startedAt < at.getTime() && !lsGet(key)) {
+          lsSet(key, '1');
+          if (kind === 'end') lsSet(`ssu-clock-${me.sid}-${me.name}-${day}-warn`, '1');
+          next = { kind }; break;
+        }
+      }
+    }
+    // ② 시작한 때부터 30분마다
+    if (!next) {
+      const step = Math.min(Math.floor(elapsedMin(me, now) / 30) * 30, PRACTICE.minutes);
+      const key = `ssu-alarm-${me.sid}-${me.name}`;
+      if (step >= 30 && step > (+lsGet(key) || 0)) { lsSet(key, String(step)); next = { kind: 'step', step }; }
+    }
+    if (!next) return;
+    setAlarm(next);
+    try { navigator.vibrate?.(next.kind === 'step' ? [300, 150, 300] : [500, 200, 500, 200, 500]); } catch { /* 무시 */ }
     try {
       const ac = new (window.AudioContext || window.webkitAudioContext)();
-      [0, 0.28].forEach(t => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.18, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + t + 0.24); o.connect(g).connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + 0.25); });
+      const beeps = next.kind === 'step' ? [0, 0.28] : [0, 0.28, 0.56, 0.84];
+      beeps.forEach(t => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.18, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + t + 0.24); o.connect(g).connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + 0.25); });
     } catch { /* 소리 없이도 팝업은 뜬다 */ }
   }, [me, now]);
 
@@ -151,11 +169,14 @@ export default function Game() {
   const passed = returned && mins >= goal;
 
   if (screen === 'camera') return <CameraHunt place={place} onCatch={() => setScreen('mission')} onBack={() => setScreen('main')} />;
-  if (screen === 'mission') return <Mission place={place} me={me} onDone={rec => finishMission(place, rec)} onBack={() => setScreen('main')} />;
+  if (screen === 'mission') return <Mission place={place} me={me} manual={manual} onDone={rec => finishMission(place, rec)} onBack={() => setScreen('main')} />;
   if (screen === 'task') return <Task item={task} me={me} onDone={rec => finishTask(task, rec)} onBack={() => { setScreen('main'); setTab('mission'); }} />;
   if (screen === 'talk') {
     return <Talk room={room} me={me} onBack={() => { setScreen('main'); setTab('talk'); }}
-      onPosted={(kind, url) => addLog(kind === 'text' ? 'talk' : kind, `${room.name}${kind === 'voice' ? ' 녹음' : kind === 'photo' ? ' 사진' : ' 대화'}`, { url: url || null, room: room.id })} />;
+      onPosted={(kind, url) => {
+        addLog(kind === 'text' ? 'talk' : kind, `${room.name}${kind === 'voice' ? ' 녹음' : kind === 'photo' ? ' 사진' : ' 대화'}`, { url: url || null, room: room.id });
+        if (!meRef.current?.done?.[room.id]) update(p => ({ ...p, done: { ...(p.done || {}), [room.id]: { type: 'room', at: Date.now() } } }));
+      }} />;
   }
   if (screen === 'back') {
     return <BackCheck me={me} inApp onBack={() => setScreen('main')}
@@ -231,12 +252,14 @@ export default function Game() {
           {tab === 'mission' && (
             <>
               <h2>🎯 미션 고르기</h2>
-              <p className="muted">네 가지 묶음에서 하고 싶은 미션을 골라서 해요. 다 하지 않아도 돼요. 미션 답은 마무리 시간에 함께 나눠요.</p>
+              <p className="muted">여러 묶음 가운데 하고 싶은 미션을 골라서 해요. 먼저 「계획」에서 무엇을 할지 정해 두면 좋아요. 다 하지 않아도 돼요. 미션 답은 마무리 시간에 함께 나눠요.</p>
               <p className="small">완료 {ALL_MISSIONS.filter(m => done[m.id]).length}/{ALL_MISSIONS.length}</p>
               {MISSION_GROUPS.map(g => (
                 <section key={g.id} className="mgroup">
                   <h3>{g.name}</h3>
                   <p className="small">{g.desc}</p>
+                  {g.id === 'gallery' && <a className="link-btn" href="/gallery" target="_blank" rel="noreferrer">🖼 사진 전시회 보러 가기</a>}
+                  {g.id === 'pledge' && <a className="link-btn" href="https://ssu-village.vercel.app/#pledge" target="_blank" rel="noreferrer">✈️ 숭실 하늘에 날아다니는 다짐 보기</a>}
                   <ul className="list">
                     {g.items.map(it => {
                       const full = ALL_MISSIONS.find(m => m.id === it.id);
@@ -246,7 +269,9 @@ export default function Game() {
                           {done[it.id] ? <span className="tag">완료</span>
                             : it.type === 'place'
                               ? <button onClick={() => setTab('map')}>지도에서 찾기</button>
-                              : <button onClick={() => { setTask(full); setScreen('task'); }}>하기</button>}
+                              : it.type === 'room'
+                                ? <button onClick={() => { setRoom(it.talk); setScreen('talk'); }}>들어가기</button>
+                                : <button onClick={() => { setTask(full); setScreen('task'); }}>하기</button>}
                         </li>
                       );
                     })}
@@ -261,12 +286,12 @@ export default function Game() {
           {tab === 'talk' && (
             <>
               <h2>💬 토론 쉼터</h2>
-              <p className="muted">쉼터에 가서 들어가도 되고, 카페·식당에서 함께 있는 분들과 같은 방에 들어가 이야기해도 돼요. 글·녹음·사진 모두 실습 인증으로 남아요.</p>
+              <p className="muted">마음에 드는 질문의 방에 들어가 여러 명이 함께 이야기해요. 직접 만나도 되고, 각자 있는 곳에서 같은 방에 들어와도 돼요. 방 안에서 「🏡 3D 쉼터로 들어가기」를 누르면 캐릭터로 걸어 다니며 이야기할 수 있어요. 글·녹음·사진과 머문 시간이 모두 기록으로 남아요.</p>
               <p className="notice-box">📌 {PRACTICE.wrapNotice}</p>
               <ul className="list">
                 {TALKS.map(t => (
                   <li key={t.id} className="talk-item">
-                    <div><b>{t.name}</b><small>{t.topic}</small></div>
+                    <div><b>{t.name}</b><small>{t.topic}</small>{t.place && <small>📍 만나는 곳: {t.place}</small>}</div>
                     <button onClick={() => { setRoom(t); setScreen('talk'); }}>들어가기</button>
                   </li>
                 ))}
@@ -298,11 +323,11 @@ export default function Game() {
           {tab === 'list' && (
             <>
               <h2>직접 찾기</h2>
-              <p className="muted">위치가 잡히지 않을 때 쓰는 방법이에요. 실제로 그 장소에 도착했을 때 눌러 주세요.</p>
+              <p className="muted">위치가 잡히지 않을 때 쓰는 방법이에요. 실제로 그 장소에 도착했을 때 눌러 주세요. 그곳의 <b>상징물을 사진으로 찍어</b> 인증해요.</p>
               <ul className="list">
                 {PLACES.map(p => (
                   <li key={p.id}>
-                    <div><b>{p.name}</b><small>{p.hint}</small></div>
+                    <div><b>{p.name}</b><small>{p.hint}</small>{p.symbol && <small>📷 찍을 것: {p.symbol}</small>}</div>
                     {done[p.id]
                       ? <span className="tag">완료</span>
                       : <button onClick={() => { setPlace(p); setManual(true); setScreen('camera'); }}>도착했어요</button>}
@@ -318,11 +343,21 @@ export default function Game() {
         <div className="alarm" role="alertdialog" aria-label="실습 시간 알림" onClick={() => setAlarm(null)}>
           <div className="alarm-card" onClick={e => e.stopPropagation()}>
             <div className="big-emoji">⏰</div>
-            <h2>{alarm >= 60 ? `${Math.floor(alarm / 60)}시간${alarm % 60 ? ` ${alarm % 60}분` : ''}` : `${alarm}분`} 지났어요</h2>
-            <p>{alarm >= PRACTICE.minutes
-              ? `실습 시간 2시간이 다 됐어요. ${PRACTICE.room}로 돌아와 QR을 찍어 주세요.`
-              : alarm >= passMinutes() ? '인정 시간을 채웠어요! 끝나면 교실에서 QR을 찍어 주세요.'
-              : `실습 인정(${passMinutes()}분)까지 ${passMinutes() - alarm}분 남았어요. 잘하고 있어요!`}</p>
+            {alarm.kind === 'warn' ? (
+              <><h2>30분 남았어요</h2>
+                <p><b>{PRACTICE.endClock}까지 {PRACTICE.returnGuide}</b>로 돌아와 주세요.</p>
+                <p>돌아오면 「인증·도착」에서 QR을 찍어요. 남은 시간에 「✈️ 1년 뒤 나의 다짐」도 남겨 주세요!</p></>
+            ) : alarm.kind === 'end' ? (
+              <><h2>실습 시간이 끝났어요</h2>
+                <p><b>지금 {PRACTICE.returnGuide}</b>로 돌아와 주세요.</p>
+                <p>도착하면 「인증·도착」에서 QR을 찍어 주세요.</p></>
+            ) : (
+              <><h2>{alarm.step >= 60 ? `${Math.floor(alarm.step / 60)}시간${alarm.step % 60 ? ` ${alarm.step % 60}분` : ''}` : `${alarm.step}분`} 지났어요</h2>
+                <p>{alarm.step >= PRACTICE.minutes
+                  ? `실습 시간 2시간이 다 됐어요. ${PRACTICE.returnGuide}로 돌아와 QR을 찍어 주세요.`
+                  : alarm.step >= passMinutes() ? '인정 시간을 채웠어요! 끝나면 돌아와 QR을 찍어 주세요.'
+                  : `실습 인정(${passMinutes()}분)까지 ${passMinutes() - alarm.step}분 남았어요. 잘하고 있어요!`}</p></>
+            )}
             <button className="big" onClick={() => setAlarm(null)}>확인</button>
           </div>
         </div>
@@ -364,13 +399,16 @@ function Intro({ me, onStart, onOut }) {
     <div className="page">
       <header className="bar"><button className="plain" onClick={onOut}>← 다시 입력</button><b>{me.sid} {me.name}</b></header>
       <h1>2시간 자유 실습 안내</h1>
+      <div className="intro-box">{INTRO_TEXT.map(t => <p key={t}>{t}</p>)}</div>
       <ol className="steps">
-        <li><b>「실습 시작」을 누르면 시간이 재지기 시작해요.</b></li>
-        <li><b>지도를 보고 2시간 계획을 직접 세워요.</b> 식사·차 마시기도 계획에 넣어도 돼요.</li>
-        <li><b>캐릭터를 찾고 장소 미션의 질문에 답해요.</b></li>
-        <li><b>토론 쉼터에서 발문을 놓고 서로 생각을 나눠요.</b> 글·녹음·사진 모두 돼요. 카페에서 함께 앱을 켜고 같은 방에 들어가도 돼요.</li>
-        <li><b>사진 인증·대화·미션이 모두 실습 기록으로 남아요.</b></li>
-        <li><b>17:00까지 {PRACTICE.room}로 돌아와 QR을 찍어요.</b> {passMinutes()}분(80%) 이상이면 <b>실습 인정 패스 증명서</b>가 나와요.</li>
+        <li><b>「실습 시작」을 누르면 시간이 재지기 시작해요.</b> 먼저 「계획」에서 무엇을 할지 정해요.</li>
+        <li><b>🎬 영상을 보고 소감을 남겨요.</b> (영상 3개)</li>
+        <li><b>❓ 질문 목록에서 마음에 닿는 질문을 골라</b> 내 생각을 정리해 적어요.</li>
+        <li><b>🎙 짝과 토론해요.</b> 질문 하나를 골라 동료와 이야기 나누며 녹음하고, 정리본을 올려요.</li>
+        <li><b>👥 여럿이 토론방에 들어가요.</b> 질문마다 방이 있어요. 3D 쉼터에서 캐릭터로 만나도 돼요.</li>
+        <li><b>🏫 캠퍼스 곳곳에 숨은 캐릭터를 찾고</b>, 📸 마음에 드는 공간을 찍어 제목을 붙이면 사진 전시회에 걸려요.</li>
+        <li><b>✈️ 1년 뒤 나의 다짐</b>을 남기면 마무리 시간에 숭실 하늘을 종이비행기로 날아요.</li>
+        <li><b>{PRACTICE.warnClock}에 「30분 남았어요」 알림</b>이 와요. <b>{PRACTICE.endClock}까지 {PRACTICE.returnGuide}</b>로 돌아와 QR을 찍으면 {passMinutes()}분(80%) 이상일 때 <b>실습 인정 패스 증명서</b>가 나와요.</li>
       </ol>
       <p className="notice-box">📌 {PRACTICE.wrapNotice}</p>
       <details className="install">
@@ -388,6 +426,10 @@ function Intro({ me, onStart, onOut }) {
 
 function Proof({ me, returned, passed, mins, goal, onPhoto, onBack, onCert }) {
   const [label, setLabel] = useState('식사');
+  const [visits, setVisits] = useState([]);
+  useEffect(() => { loadVisits(me.sid, me.name).then(setVisits).catch(() => {}); }, [me.sid, me.name]);
+  const roomMin = {};
+  visits.forEach(v => { roomMin[v.room] = (roomMin[v.room] || 0) + visitMin(v); });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const logs = Object.entries(me.logs || {}).map(([id, l]) => ({ id, ...l })).sort((a, b) => b.at - a.at);
@@ -426,6 +468,12 @@ function Proof({ me, returned, passed, mins, goal, onPhoto, onBack, onCert }) {
       </section>
 
       <section className="proof">
+        {Object.keys(roomMin).length > 0 && (
+          <div className="stay-box">
+            <b>💬 토론방에 머문 시간</b>
+            {TALKS.filter(t => roomMin[t.id] != null).map(t => <span key={t.id}>{t.name} {roomMin[t.id]}분</span>)}
+          </div>
+        )}
         <h2>내 실습 기록 {logs.length}개</h2>
         <p className="muted">시작 {me.startedAt ? hm(me.startedAt) : '-'}{me.returnedAt ? ` · 도착 ${hm(me.returnedAt)}` : ''}</p>
         <ul className="logs">
@@ -482,7 +530,7 @@ function CameraHunt({ place, onCatch, onBack }) {
   );
 }
 
-function Mission({ place, me, onDone, onBack }) {
+function Mission({ place, me, manual, onDone, onBack }) {
   const m = place.mission;
   const [picked, setPicked] = useState(null);
   const [text, setText] = useState('');
@@ -491,16 +539,21 @@ function Mission({ place, me, onDone, onBack }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const correct = m.type === 'quiz' && picked === m.answer;
+  const needSymbol = manual && !!place.symbol;   // 위치가 안 잡혀 직접 찾았으면 상징물 사진으로 인증
+  const [sym, setSym] = useState(null);
+  const [symPrev, setSymPrev] = useState('');
 
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  useEffect(() => () => { if (symPrev) URL.revokeObjectURL(symPrev); }, [symPrev]);
 
   async function submit() {
     if (busy) return;
     setBusy(true); setErr('');
     try {
-      if (m.type === 'quiz') await onDone({ type: 'quiz', answer: m.options[m.answer] });
-      else if (m.type === 'photo') await onDone({ type: 'photo', photo: await uploadPhoto(me.sid, me.name, place.id, file) });
-      else await onDone({ type: m.type, answer: text.trim() });
+      const symbolPhoto = needSymbol ? await uploadPhoto(me.sid, me.name, `${place.id}-symbol`, sym) : null;
+      if (m.type === 'quiz') await onDone({ type: 'quiz', answer: m.options[m.answer], symbolPhoto });
+      else if (m.type === 'photo') await onDone({ type: 'photo', photo: await uploadPhoto(me.sid, me.name, place.id, file), symbolPhoto });
+      else await onDone({ type: m.type, answer: text.trim(), symbolPhoto });
     } catch { setErr('올리지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'); setBusy(false); }
   }
 
@@ -537,34 +590,67 @@ function Mission({ place, me, onDone, onBack }) {
         <textarea rows={7} value={text} onChange={e => setText(e.target.value)} maxLength={3000}
           placeholder={m.type === 'ai' ? 'AI의 답을 여기에 붙여 넣어 주세요' : '여기에 적어 주세요'} />
       )}
+      {needSymbol && (
+        <div className="photo-box symbol-box">
+          <p><b>📍 이곳에 왔다는 인증</b> — 위치가 잡히지 않아 직접 찾았어요. <b>{place.symbol}</b>을(를) 사진으로 찍어 주세요.</p>
+          {symPrev && <img src={symPrev} alt="상징물 사진" />}
+          <label className="file">
+            {symPrev ? '📷 다시 찍기' : '📷 상징물 찍기'}
+            <input type="file" accept="image/*" capture="environment" onChange={e => { const f = e.target.files?.[0]; if (f) { setSym(f); setSymPrev(URL.createObjectURL(f)); } }} />
+          </label>
+        </div>
+      )}
       <p className="small">📌 미션 답은 마무리 정리 시간에 함께 나눠요.</p>
 
       {err && <p className="warn">{err}</p>}
-      <button className="big" disabled={busy || (m.type === 'quiz' ? !correct : m.type === 'photo' ? !file : text.trim().length < 5)} onClick={submit}>
+      <button className="big" disabled={busy || (needSymbol && !sym) || (m.type === 'quiz' ? !correct : m.type === 'photo' ? !file : text.trim().length < 5)} onClick={submit}>
         {busy ? '올리고 있어요…' : '미션 완료'}
       </button>
     </div>
   );
 }
 
-// 영상·질문·나만의 것 찾기 미션
+// 영상·질문·짝 토론·사진 전시·나만의 것·다짐 미션
+const PAIR_QUESTIONS = [
+  ...MISSION_GROUPS.find(g => g.id === 'question').items.map(it => it.q),
+  ...TALKS.map(t => t.topic).filter(q => !MISSION_GROUPS.find(g => g.id === 'question').items.some(it => it.q === q)),
+];
 function Task({ item, me, onDone, onBack }) {
   const [text, setText] = useState('');
+  const [title, setTitle] = useState('');
+  const [partner, setPartner] = useState('');
+  const [pq, setPq] = useState('');
+  const [voice, setVoice] = useState(null);
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState('');
+  const [drawn, setDrawn] = useState(false);
+  const pad = useRef(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   const yt = youtubeId(item.youtube);
-  const needPhoto = item.type === 'find';
-  const ready = text.trim().length >= 5 && (!needPhoto || file);
+  const t = item.type;
+  const needPhoto = t === 'find' || t === 'gallery';
+  const ready = t === 'gallery' ? !!file && title.trim().length >= 2
+    : t === 'pair' ? !!pq && !!voice && text.trim().length >= 10
+    : text.trim().length >= 5 && (!needPhoto || file);
 
   async function submit() {
     if (busy || !ready) return;
     setBusy(true); setErr('');
     try {
       const photo = needPhoto ? await uploadPhoto(me.sid, me.name, item.id, file) : null;
-      onDone({ type: item.type, answer: text.trim(), photo });
+      if (t === 'pair') {
+        const vt = voice.type || '', fromName = (voice.name || '').match(/\.(\w{2,4})$/)?.[1]?.toLowerCase();
+        const ext = fromName || (vt.includes('mp4') || vt.includes('aac') ? 'm4a' : vt.includes('mpeg') ? 'mp3' : vt.includes('wav') ? 'wav' : vt.includes('ogg') ? 'ogg' : 'webm');
+        const url = await uploadBlob(me.sid, me.name, `pair-${item.id}`, voice, ext);
+        onDone({ type: 'pair', question: pq, partner: partner.trim(), voice: url, answer: text.trim() });
+      } else if (t === 'pledge') {
+        const drawing = drawn ? await uploadBlob(me.sid, me.name, 'pledge', await pad.current.blob(), 'png') : null;
+        onDone({ type: 'pledge', answer: text.trim(), drawing });
+      } else if (t === 'gallery') {
+        onDone({ type: 'gallery', title: title.trim(), answer: text.trim(), photo });
+      } else onDone({ type: t, answer: text.trim(), photo });
     } catch { setErr('올리지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'); setBusy(false); }
   }
 
@@ -572,7 +658,7 @@ function Task({ item, me, onDone, onBack }) {
     <div className="page mission">
       <header className="bar"><button className="plain" onClick={onBack}>← 미션</button><b>{item.groupName}</b></header>
       <span className="tag" style={{ alignSelf: 'flex-start' }}>{item.title}</span>
-      {item.type === 'video' && (!yt
+      {t === 'video' && (!yt
         ? <div className="video empty">🎬 영상이 곧 들어가요</div>
         : item.noEmbed
           ? <a className="video thumb-link" href={`https://youtu.be/${yt}`} target="_blank" rel="noreferrer">
@@ -580,8 +666,23 @@ function Task({ item, me, onDone, onBack }) {
               <span>▶ 유튜브에서 보기</span>
             </a>
           : <div className="video"><iframe src={`https://www.youtube.com/embed/${yt}?rel=0&playsinline=1`} title={item.title} allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowFullScreen /></div>)}
-      {item.type === 'video' && yt && <p className="small">{item.noEmbed ? '유튜브에서 영상을 다 본 뒤 이 화면으로 돌아와 답을 적어 주세요.' : <a href={`https://youtu.be/${yt}`} target="_blank" rel="noreferrer">유튜브에서 크게 보기</a>}</p>}
+      {t === 'video' && yt && <p className="small">{item.noEmbed ? '유튜브에서 영상을 다 본 뒤 이 화면으로 돌아와 답을 적어 주세요.' : <a href={`https://youtu.be/${yt}`} target="_blank" rel="noreferrer">유튜브에서 크게 보기</a>}</p>}
       <h2>{item.q}</h2>
+
+      {t === 'pair' && (
+        <>
+          <p className="step-label">① 함께 이야기할 질문 고르기</p>
+          <div className="qpick">
+            {PAIR_QUESTIONS.map(q => <button key={q} className={pq === q ? 'on' : ''} onClick={() => setPq(q)}>{q}</button>)}
+          </div>
+          <p className="step-label">② 함께한 동료 이름</p>
+          <input className="input" value={partner} onChange={e => setPartner(e.target.value)} maxLength={30} placeholder="예: 김숭실 선생님" />
+          <p className="step-label">③ 이야기 나누며 녹음하기</p>
+          <Recorder maxSec={1200} onBlob={setVoice} />
+          <p className="step-label">④ 녹음 정리본 — 나눈 이야기를 정리해 주세요</p>
+        </>
+      )}
+
       {needPhoto && (
         <div className="photo-box">
           {preview && <img src={preview} alt="찍은 사진" />}
@@ -591,10 +692,31 @@ function Task({ item, me, onDone, onBack }) {
           </label>
         </div>
       )}
-      <textarea rows={6} value={text} onChange={e => setText(e.target.value)} maxLength={3000} placeholder="여기에 적어 주세요" />
-      <p className="small">📌 미션 답은 마무리 정리 시간에 함께 나눠요.</p>
+      {t === 'gallery' && (
+        <>
+          <p className="step-label">사진 제목</p>
+          <input className="input" value={title} onChange={e => setTitle(e.target.value)} maxLength={30} placeholder="예: 겨울 햇살이 머무는 계단" />
+          <p className="step-label">한 줄 이야기 (안 써도 돼요)</p>
+          <input className="input" value={text} onChange={e => setText(e.target.value)} maxLength={80} placeholder="이 공간이 마음에 든 까닭" />
+          <p className="small">🖼 올리면 <a href="/gallery" target="_blank" rel="noreferrer">사진 전시회</a>에 바로 걸려요.</p>
+        </>
+      )}
+
+      {t !== 'gallery' && (
+        <textarea rows={t === 'pair' ? 8 : 6} value={text} onChange={e => setText(e.target.value)} maxLength={t === 'pledge' ? 300 : 3000}
+          placeholder={t === 'pair' ? '누가 어떤 생각을 나눴는지, 함께 얻은 결론이나 새로 알게 된 것을 적어 주세요' : t === 'pledge' ? '예: 1년 뒤의 나는 아이 한 명 한 명의 이야기를 더 오래 들어 주는 교사가 되어 있을 거예요' : '여기에 적어 주세요'} />
+      )}
+      {t === 'pledge' && (
+        <>
+          <p className="step-label">그림도 함께 날려요 (안 그려도 돼요)</p>
+          <DrawPad padRef={pad} onChange={setDrawn} />
+          <p className="small">✈️ 마무리 시간에 <a href="https://ssu-village.vercel.app/#pledge" target="_blank" rel="noreferrer">숭실 캠퍼스 하늘</a>을 종이비행기로 날아다녀요.</p>
+        </>
+      )}
+      {t !== 'pledge' && t !== 'gallery' && <p className="small">📌 미션 답은 마무리 정리 시간에 함께 나눠요.</p>}
+      {t === 'pair' && !ready && <p className="small">질문 고르기 · 녹음 · 정리본(10자 이상)을 다 하면 「미션 완료」가 눌려요.</p>}
       {err && <p className="warn">{err}</p>}
-      <button className="big" disabled={busy || !ready} onClick={submit}>{busy ? '올리고 있어요…' : '미션 완료'}</button>
+      <button className="big" disabled={busy || !ready} onClick={submit}>{busy ? '올리고 있어요…' : t === 'pledge' ? '✈️ 다짐 날리기' : '미션 완료'}</button>
     </div>
   );
 }

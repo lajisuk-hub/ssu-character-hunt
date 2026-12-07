@@ -1,10 +1,11 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { PRACTICE } from '../lib/content';
-import { loadMessages, postMessage, uploadPhoto, uploadVoice } from '../lib/store';
+import { PRACTICE, VILLAGE_URL } from '../lib/content';
+import { loadMessages, postMessage, uploadPhoto, uploadVoice, saveVisit } from '../lib/store';
 
 const hm = t => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const MAX_SEC = 180;
+const SHOWN = ['text', 'voice', 'photo'];
 
 // 토론방: 같은 방에 들어온 사람끼리 글·녹음·사진으로 발문에 대한 생각을 나눈다. 3초마다 새 글을 읽는다.
 export default function Talk({ room, me, onBack, onPosted }) {
@@ -19,11 +20,23 @@ export default function Talk({ room, me, onBack, onPosted }) {
   const tick = useRef(null);
   const endRef = useRef(null);
   const count = useRef(0);
+  const [stay, setStay] = useState(0);
+
+  // 머문 시간: 들어온 시각을 기준으로 30초마다 기록(3D 쉼터와 같은 방식) — 모아 보기에서 사람별로 합산
+  useEffect(() => {
+    const enterAt = Date.now();
+    const beat = () => { setStay(Math.floor((Date.now() - enterAt) / 60000)); saveVisit(me.sid, me.name, room.id, enterAt, 'app').catch(() => {}); };
+    beat();
+    const t = setInterval(beat, 30000);
+    const hide = () => { if (document.visibilityState === 'hidden') beat(); };
+    document.addEventListener('visibilitychange', hide);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', hide); beat(); };
+  }, [room.id, me.sid, me.name]);
 
   useEffect(() => {
     setCanRec(typeof window !== 'undefined' && !!window.MediaRecorder && !!navigator.mediaDevices?.getUserMedia);
     let alive = true;
-    const read = () => loadMessages(room.id).then(l => { if (alive) setMsgs(l); }).catch(() => {});
+    const read = () => loadMessages(room.id).then(l => { if (alive) setMsgs(l.filter(m => SHOWN.includes(m.kind || 'text'))); }).catch(() => {});
     read();
     const t = setInterval(read, 3000);
     return () => { alive = false; clearInterval(t); clearInterval(tick.current); recorder.current?.state === 'recording' && recorder.current.stop(); };
@@ -96,7 +109,11 @@ export default function Talk({ room, me, onBack, onPosted }) {
       <header className="talk-head">
         <div className="bar"><button className="plain" onClick={onBack}>← 나가기</button><b>{room.name}</b><span className="small">{people.length}명</span></div>
         <div className="topic"><span className="tag">발문</span><p>{room.topic}</p></div>
-        <p className="small">📌 {PRACTICE.wrapNotice} 서로의 생각에 이어서 답해 주세요.</p>
+        <div className="talk-tools">
+          <a className="link-btn" href={`${VILLAGE_URL}?ssu=1&room=${room.id}&sid=${encodeURIComponent(me.sid)}&name=${encodeURIComponent(me.name)}`} target="_blank" rel="noreferrer">🏡 3D 쉼터로 들어가기</a>
+          <span className="small">⏱ 이 방에 머문 시간 {stay}분</span>
+        </div>
+        <p className="small">📌 {PRACTICE.wrapNotice} 서로의 생각에 이어서 답해 주세요. 3D 쉼터에서 쓴 글도 여기에 함께 보여요.</p>
       </header>
 
       <ul className="msgs">
@@ -105,7 +122,7 @@ export default function Talk({ room, me, onBack, onPosted }) {
           const mine = m.sid === me.sid && m.name === me.name;
           return (
             <li key={m.id} className={mine ? 'mine' : ''}>
-              {!mine && <b>{m.name}</b>}
+              {!mine && <b>{m.name}{m.src === '3d' ? ' 🏡' : ''}</b>}
               <div className="bubble">
                 {m.kind === 'text' && <p>{m.text}</p>}
                 {m.kind === 'voice' && <audio controls preload="none" src={m.url} />}

@@ -264,3 +264,51 @@ table.people{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-n
 .thumb-link{display:block;text-decoration:none}
 .thumb-link img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .thumb-link span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#e62117;color:#fff;font-weight:800;border-radius:99px;padding:12px 20px;font-size:17px;box-shadow:0 4px 14px rgba(0,0,0,.35);white-space:nowrap}
+/* 2026-12-08 추가: 안내 글·짝 토론·그림판·사진 전시·머문 시간 */
+.intro-box{background:#eef5ff;border:1px solid #c9dcf5;border-radius:14px;padding:12px 14px;font-weight:700;color:#1f3f6e;line-height:1.6}
+.intro-box p{margin:0}
+.step-label{margin:8px 0 0;font-weight:800;color:var(--blue)}
+.qpick{display:flex;flex-direction:column;gap:6px}
+.qpick button{text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;font-size:14.5px;line-height:1.45}
+.qpick button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:16px;font-family:inherit}
+.recorder{display:flex;flex-direction:column;gap:8px}
+.recorder audio{width:100%}
+.rec-on{background:#e2574c!important;animation:pulse 1.4s infinite}
+.file.small-file{padding:10px;font-size:14px;border-style:dotted}
+.drawpad canvas{width:100%;aspect-ratio:4/3;border:2px solid var(--line);border-radius:14px;background:#fff;display:block}
+.drawpad .chips{margin-top:8px}
+.chips button.swatch{width:34px;height:34px;padding:0;border:3px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.chips button.swatch.on{box-shadow:0 0 0 3px var(--blue)}
+.link-btn{display:inline-block;margin:4px 0 8px;font-weight:700;color:var(--blue);text-decoration:none;background:#eef5ff;border-radius:99px;padding:7px 13px}
+.symbol-box p{margin:0 0 8px;line-height:1.5}
+.stay-box{display:flex;flex-wrap:wrap;gap:6px 12px;background:#f1f8ef;border:1px solid #cfe6c8;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.stay-box b{width:100%}
+.talk-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.answer-box{display:flex;flex-direction:column;gap:4px}
+.answer-box audio{max-width:320px}
+.sum-box{background:#f7f3ff;border:1px solid #ddd0f7;border-radius:12px;padding:10px 12px;margin:6px 0 10px}
+.sum-text{white-space:pre-wrap;line-height:1.65;margin-top:8px}
+/* 사진 전시회 */
+.gallery{min-height:100vh;background:#f4efe6;padding:28px 18px 60px}
+.gallery-head{text-align:center;max-width:720px;margin:0 auto 22px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.gallery-head h1{font-size:30px;margin:0}
+.gallery-head p{margin:0;color:#6b5f50}
+.gallery-head .big{max-width:280px;margin-top:8px}
+.empty-note{text-align:center;color:#7a6c5c;max-width:480px;margin:30px auto}
+.frames{columns:4 260px;column-gap:18px;max-width:1400px;margin:0 auto}
+.frame{break-inside:avoid;margin:0 0 18px;background:#fff;padding:12px 12px 14px;border-radius:4px;box-shadow:0 6px 18px rgba(60,40,10,.16);cursor:pointer;transition:transform .2s;animation:appear .5s ease-out}
+.frame:hover{transform:translateY(-3px) rotate(-.4deg)}
+.frame img{width:100%;display:block}
+.frame figcaption,.slide figcaption{display:flex;flex-direction:column;gap:2px;padding-top:10px;text-align:center}
+.frame figcaption b{font-size:16px}
+.frame figcaption span,.slide figcaption span{color:#8a7a66;font-size:13px}
+.frame figcaption em,.slide figcaption em{font-style:normal;color:#5a4e40;font-size:13.5px}
+.slide{position:fixed;inset:0;z-index:3000;background:rgba(20,16,10,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:14px}
+.slide figure{margin:0;background:#fff;padding:16px 16px 18px;max-width:min(92vw,1300px);max-height:84vh;display:flex;flex-direction:column;animation:appear .5s ease-out}
+.slide img{max-width:100%;max-height:68vh;object-fit:contain}
+.slide figcaption b{font-size:clamp(20px,3vw,34px)}
+.slide figcaption span{font-size:clamp(14px,1.6vw,20px)}
+.slide figcaption em{font-size:clamp(14px,1.6vw,20px)}
+.slide-tools{display:flex;gap:8px}
+.slide-tools button{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:9px 16px;font-weight:700}

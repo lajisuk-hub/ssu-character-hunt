@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { PLACES, TYPE_LABEL, TALKS, passMinutes, ALL_MISSIONS } from '../../lib/content';
-import { checkPin, loadPlayers, loadAllMessages, setHidden, hideMessage, elapsedMin, rank } from '../../lib/store';
+import { checkPin, loadPlayers, loadAllMessages, setHidden, hideMessage, elapsedMin, rank, loadVisits, visitMin, loadSummaries, saveSummary } from '../../lib/store';
 import { actName } from '../Plan';
 
 const hm = t => { if (!t) return '-'; const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -20,9 +20,12 @@ export default function Admin() {
   const [big, setBig] = useState(false);
   const [err, setErr] = useState('');
   const [now, setNow] = useState(Date.now());
+  const [visits, setVisits] = useState([]);
+  const [sums, setSums] = useState({});
+  const [sumBusy, setSumBusy] = useState('');
 
-  const read = () => Promise.all([loadPlayers(true), loadAllMessages()])
-    .then(([l, m]) => { setList(rank(l)); setMsgs(m); setErr(''); setNow(Date.now()); })
+  const read = () => Promise.all([loadPlayers(true), loadAllMessages(), loadVisits().catch(() => []), loadSummaries().catch(() => ({}))])
+    .then(([l, m, v, su]) => { setList(rank(l)); setMsgs(m); setVisits(v); setSums(su); setErr(''); setNow(Date.now()); })
     .catch(() => setErr('기록을 읽지 못했어요.'));
   useEffect(() => {
     if (!ok) return;
@@ -48,10 +51,37 @@ export default function Admin() {
   const goal = passMinutes();
   const hiddenPeople = new Set(hidden.map(p => `${p.sid}_${p.name}`));
   const liveMsgs = msgs.filter(m => !m.hidden && !hiddenPeople.has(`${m.sid}_${m.name}`));
-  const Answer = ({ r }) => r.photo
-    ? <a href={r.photo} target="_blank" rel="noreferrer"><img className="thumb" src={r.photo} alt="올린 사진" /></a>
-    : <p className="answer">{r.answer}</p>;
+  const Answer = ({ r }) => (
+    <div className="answer-box">
+      {r.question && <p className="small">❓ {r.question}{r.partner ? ` · 함께한 분: ${r.partner}` : ''}</p>}
+      {r.title && <p><b>「{r.title}」</b></p>}
+      {r.photo && <a href={r.photo} target="_blank" rel="noreferrer"><img className="thumb" src={r.photo} alt="올린 사진" /></a>}
+      {r.drawing && <a href={r.drawing} target="_blank" rel="noreferrer"><img className="thumb" src={r.drawing} alt="그린 그림" /></a>}
+      {r.symbolPhoto && <a href={r.symbolPhoto} target="_blank" rel="noreferrer"><img className="thumb" src={r.symbolPhoto} alt="상징물 인증 사진" title="상징물 인증" /></a>}
+      {r.voice && <audio controls preload="none" src={r.voice} />}
+      {r.answer && <p className="answer">{r.answer}</p>}
+      {r.type === 'room' && <p className="small">토론방에 참여함</p>}
+    </div>
+  );
   const passedN = shown.filter(p => p.returnedAt && elapsedMin(p) >= goal).length;
+  // 토론방 머문 시간(실습 앱 + 3D 쉼터) — 사람별·방별 분
+  const stayOf = (sid, name, room) => visits.filter(v => v.sid === sid && v.name === name && (!room || v.room === room)).reduce((a, v) => a + visitMin(v), 0);
+  const roomPeople = room => [...new Set(visits.filter(v => v.room === room && !hiddenPeople.has(`${v.sid}_${v.name}`)).map(v => v.name))];
+
+  async function summarize(t, rows) {
+    setSumBusy(t.id);
+    try {
+      const r = await fetch('/api/summary', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ room: t.name, topic: t.topic, messages: rows.map(m => ({ name: m.name, at: hm(m.at), kind: m.kind, text: m.text || '' })) }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'fail');
+      await saveSummary(t.id, { text: j.text, count: rows.length });
+      await read();
+    } catch (e) { alert(`정리하지 못했어요. 잠시 뒤 다시 눌러 주세요. (${e.message})`); }
+    setSumBusy('');
+  }
 
   return (
     <main className={`admin ${big ? 'big-text' : ''}`}>
@@ -65,6 +95,8 @@ export default function Admin() {
           <label className="mini-check"><input type="checkbox" checked={auto} onChange={e => setAuto(e.target.checked)} /> 10초마다</label>
           <label className="mini-check"><input type="checkbox" checked={big} onChange={e => setBig(e.target.checked)} /> 크게(발표용)</label>
           <a href="/qr" target="_blank" rel="noreferrer">QR 인쇄</a>
+          <a href="/gallery" target="_blank" rel="noreferrer">사진 전시회</a>
+          <a href="https://ssu-village.vercel.app/#pledge" target="_blank" rel="noreferrer">다짐 비행기</a>
           <a href="/board" target="_blank" rel="noreferrer">순위표</a>
         </span>
       </header>
@@ -74,7 +106,7 @@ export default function Admin() {
         <>
           <div className="table-wrap">
             <table className="people">
-              <thead><tr><th>학번</th><th>이름</th><th>시작</th><th>도착</th><th>실습</th><th>인정</th><th>미션</th><th>토론</th><th>인증</th><th>계획</th><th /></tr></thead>
+              <thead><tr><th>학번</th><th>이름</th><th>시작</th><th>도착</th><th>실습</th><th>인정</th><th>미션</th><th>토론</th><th>토론방 머문 시간</th><th>인증</th><th>계획</th><th /></tr></thead>
               <tbody>
                 {shown.map(s => {
                   const mins = elapsedMin(s, now);
@@ -87,6 +119,7 @@ export default function Admin() {
                       <td>{pass ? <span className="ok">✅ 인정</span> : s.returnedAt ? <span className="no">부족</span> : s.startedAt ? '진행 중' : '시작 전'}</td>
                       <td>{s.score}/{ALL_MISSIONS.length}</td>
                       <td>{logs.filter(l => l.kind === 'talk' || l.kind === 'voice').length}</td>
+                      <td>{stayOf(s.sid, s.name) ? `${stayOf(s.sid, s.name)}분` : '-'}</td>
                       <td>{logs.length}</td>
                       <td>{(s.plan || []).length}개</td>
                       <td><button className="mini" onClick={async e => { e.stopPropagation(); if (confirm(`${s.name} 님을 숨길까요? (시험 기록 정리용)`)) { await setHidden(s, true); read(); } }}>숨기기</button></td>
@@ -151,12 +184,19 @@ export default function Admin() {
         const rows = liveMsgs.filter(m => m.room === t.id).sort((a, b) => a.at - b.at);
         return (
           <section key={t.id}>
-            <h2>{t.name} <small>{new Set(rows.map(m => m.name)).size}명 · {rows.length}개</small></h2>
+            <h2>{t.name} <small>글 쓴 분 {new Set(rows.map(m => m.name)).size}명 · 다녀간 분 {roomPeople(t.id).length}명 · {rows.length}개</small></h2>
             <p className="question">💬 {t.topic}</p>
+            {roomPeople(t.id).length > 0 && <p className="small">⏱ 머문 시간: {roomPeople(t.id).map(n => { const v = visits.find(x => x.name === n); return `${n} ${stayOf(v.sid, n, t.id)}분`; }).join(' · ')}</p>}
+            <div className="sum-box">
+              <button className="mini" disabled={!rows.length || sumBusy === t.id} onClick={() => summarize(t, rows)}>
+                {sumBusy === t.id ? 'AI가 정리하는 중…' : sums[t.id] ? '🔄 토론 흐름 다시 정리' : '✨ AI로 토론 흐름 정리하기'}
+              </button>
+              {sums[t.id] && <><small> {hm(sums[t.id].at)} 정리 · 글 {sums[t.id].count}개 기준</small><div className="sum-text">{sums[t.id].text}</div></>}
+            </div>
             <ul className="talk-log">
               {rows.map(m => (
                 <li key={m.id}>
-                  <span className="who">{m.name} <small>{hm(m.at)}</small></span>
+                  <span className="who">{m.name}{m.src === '3d' ? ' 🏡' : ''} <small>{hm(m.at)}</small></span>
                   {m.kind === 'text' && <p>{m.text}</p>}
                   {m.kind === 'voice' && <audio controls preload="none" src={m.url} />}
                   {m.kind === 'photo' && <a href={m.url} target="_blank" rel="noreferrer"><img className="thumb" src={m.url} alt="" /></a>}
