@@ -312,3 +312,33 @@ table.people{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-n
 .slide figcaption em{font-size:clamp(14px,1.6vw,20px)}
 .slide-tools{display:flex;gap:8px}
 .slide-tools button{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:9px 16px;font-weight:700}
+
+/* 함께 보는 답(/answers) — 멘티미터식 글자 효과 */
+.answers{min-height:100vh;background:radial-gradient(circle at 20% 10%,#2c3e7a,#151b3a 60%,#0d1026);color:#fff;padding:22px 24px 60px;overflow:hidden}
+.ans-head{text-align:center;max-width:1200px;margin:0 auto 26px}
+.ans-tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:18px}
+.ans-tabs button{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:8px 16px;font-size:15px;cursor:pointer}
+.ans-tabs button.on{background:#ffd54f;color:#1b1f3b;border-color:#ffd54f;font-weight:700}
+.ans-tabs .sep{width:18px}
+.ans-place{margin:0;color:#ffd54f;font-size:18px;letter-spacing:.05em}
+.ans-q{font-size:clamp(28px,4.2vw,56px);margin:8px 0 0;line-height:1.3;animation:ansRise .8s ease-out}
+.ans-empty{text-align:center;color:#c9cdf0;font-size:22px;margin-top:60px}
+.ans-cards{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;align-items:flex-start;max-width:1500px;margin:0 auto}
+.ans-card{background:var(--c);color:#1b1f3b;border-radius:22px;padding:18px 24px 14px;max-width:380px;box-shadow:0 10px 30px rgba(0,0,0,.35);transform:rotate(var(--r));animation:ansPop .7s cubic-bezier(.2,1.6,.4,1) var(--d) both,ansFloat var(--f) ease-in-out calc(var(--d) + .7s) infinite alternate}
+.ans-card p{margin:0;font-size:clamp(20px,2vw,28px);font-weight:700;line-height:1.4;word-break:keep-all}
+.ans-card span{display:block;margin-top:8px;font-size:15px;opacity:.75;text-align:right}
+.ans-card.fresh{animation:ansPop .9s cubic-bezier(.2,1.6,.4,1) both,ansGlow 2.4s ease-out,ansFloat var(--f) ease-in-out .9s infinite alternate}
+.ans-cloud{display:flex;flex-wrap:wrap;gap:6px 26px;justify-content:center;align-items:center;max-width:1300px;margin:30px auto 0;min-height:50vh}
+.ans-cloud span{font-weight:800;line-height:1.15;animation:ansPop .8s cubic-bezier(.2,1.6,.4,1) var(--d) both,ansFloat var(--f) ease-in-out calc(var(--d) + .8s) infinite alternate;text-shadow:0 4px 18px rgba(0,0,0,.35)}
+.ans-one{display:flex;flex-direction:column;align-items:center;gap:22px;margin-top:30px}
+.ans-one-card{background:var(--c);color:#1b1f3b;border-radius:30px;padding:46px 56px 30px;max-width:min(1100px,92vw);min-height:220px;box-shadow:0 20px 60px rgba(0,0,0,.45);animation:ansPop .7s cubic-bezier(.2,1.6,.4,1) both}
+.ans-one-card p{margin:0;font-size:clamp(30px,4.4vw,64px);font-weight:800;line-height:1.35;word-break:keep-all}
+.ans-one-card span{display:block;margin-top:18px;font-size:24px;text-align:right;opacity:.75}
+.ans-one-card .caret{font-weight:300;animation:ansBlink 1s steps(1) infinite}
+.ans-one-tools{display:flex;gap:16px;align-items:center;font-size:18px}
+.ans-one-tools button{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:999px;width:48px;height:48px;font-size:18px;cursor:pointer}
+@keyframes ansPop{from{opacity:0;transform:scale(.3) rotate(var(--r,0deg))}to{opacity:1;transform:scale(1) rotate(var(--r,0deg))}}
+@keyframes ansFloat{from{translate:0 0}to{translate:0 -10px}}
+@keyframes ansGlow{0%{box-shadow:0 0 0 0 rgba(255,255,255,.9)}100%{box-shadow:0 0 0 30px rgba(255,255,255,0),0 10px 30px rgba(0,0,0,.35)}}
+@keyframes ansRise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@keyframes ansBlink{50%{opacity:0}}

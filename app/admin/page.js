@@ -96,6 +96,7 @@ export default function Admin() {
           <label className="mini-check"><input type="checkbox" checked={big} onChange={e => setBig(e.target.checked)} /> 크게(발표용)</label>
           <a href="/qr" target="_blank" rel="noreferrer">QR 인쇄</a>
           <a href="/gallery" target="_blank" rel="noreferrer">사진 전시회</a>
+          <a href="/answers" target="_blank" rel="noreferrer">💬 함께 보는 답</a>
           <a href="https://ssu-village.vercel.app/#pledge" target="_blank" rel="noreferrer">다짐 비행기</a>
           <a href="/board" target="_blank" rel="noreferrer">순위표</a>
         </span>
