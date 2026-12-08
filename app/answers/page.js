@@ -45,15 +45,18 @@ export default function Answers() {
   const seen = useRef(new Set());
   const [fresh, setFresh] = useState(new Set());
 
-  useEffect(() => { setDemo(new URLSearchParams(location.search).has('demo')); }, []);
+  useEffect(() => { const d = new URLSearchParams(location.search).get('demo'); setDemo(d === null ? false : d === 'live' ? 'live' : true); }, []);
 
   useEffect(() => {
     if (demo === null) return;
+    const t0 = Date.now();
     const read = async () => {
       try {
         let next;
         if (demo) {
-          next = Object.fromEntries(ROOMS.map(r => [r.id, DEMO[r.id].map((t, i) => ({ id: `${r.id}-d${i}`, name: `예시${i + 1}`, text: t, at: i }))]));
+          // demo=live 는 예시 답이 2.5초마다 하나씩 들어온다(시연용)
+          const upto = demo === 'live' ? Math.floor((Date.now() - t0) / 2500) + 1 : 99;
+          next = Object.fromEntries(ROOMS.map(r => [r.id, DEMO[r.id].slice(0, upto).map((t, i) => ({ id: `${r.id}-d${i}`, name: `예시${i + 1}`, text: t, at: i }))]));
         } else {
           const list = await loadPlayers();
           next = Object.fromEntries(ROOMS.map(r => [r.id, list
@@ -65,11 +68,11 @@ export default function Answers() {
         Object.values(next).flat().forEach(a => { if (seen.current.size && !seen.current.has(a.id)) newly.add(a.id); });
         Object.values(next).flat().forEach(a => seen.current.add(a.id));
         if (!seen.current.size) Object.values(next).flat().forEach(a => seen.current.add(a.id));
-        setFresh(newly); setAll(next); setErr(''); setLoaded(true);
+        if (newly.size) setFresh(prev => new Set([...prev, ...newly])); setAll(next); setErr(''); setLoaded(true);
       } catch { setErr('답을 불러오지 못했어요. 잠시 뒤 다시 해 볼게요.'); }
     };
     read();
-    const t = setInterval(read, 5000);
+    const t = setInterval(read, demo === 'live' ? 1000 : 5000);
     return () => clearInterval(t);
   }, [demo]);
 
