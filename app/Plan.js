@@ -59,7 +59,6 @@ export default function Plan({ me, onSave }) {
                   {g.items.map(it => <option key={it.id} value={g.id === 'campus' ? `place:${it.id}` : `mission:${it.id}`}>{g.name.split(' ')[0]} {it.title}</option>)}
                 </optgroup>
               ))}
-              <optgroup label="토론 쉼터">{TALKS.map(t => <option key={t.id} value={`talk:${t.id}`}>💬 {t.name}</option>)}</optgroup>
               <optgroup label="자유 활동">{FREE_ACTS.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</optgroup>
             </select>
             {it.act === 'free' && <input value={it.note} maxLength={40} placeholder="무엇을 할지 적기" onChange={e => change(p => p.map(x => (x.id === it.id ? { ...x, note: e.target.value } : x)))} />}

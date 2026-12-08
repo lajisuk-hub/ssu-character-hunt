@@ -36,6 +36,7 @@ export default function Game() {
   const [caught, setCaught] = useState(null);
   const [notice, setNotice] = useState('');
   const [now, setNow] = useState(Date.now());
+  const [focusId, setFocusId] = useState(null); // 미션에서 「지도에서 찾기」로 고른 장소
   const watch = useRef(null);
 
   useEffect(() => {
@@ -198,8 +199,12 @@ export default function Game() {
   // 위치 기반 캐릭터 찾기 계산
   const left = PLACES.filter(p => !done[p.id]);
   const withDist = pos ? left.map(p => ({ p, d: meters(pos, p) })).sort((a, b) => a.d - b.d) : left.map(p => ({ p, d: null }));
-  const next = withDist[0];
-  const near = !!pos && next && next.d <= (next.p.near || NEAR_METERS) + Math.min(pos.acc || 0, 25);
+  const closest = withDist[0];
+  const nearOf = e => !!pos && !!e && e.d <= (e.p.near || NEAR_METERS) + Math.min(pos.acc || 0, 25);
+  // 가까운 캐릭터가 있으면 그것을, 아니면 미션에서 고른 장소를 먼저 보여 준다
+  const picked = withDist.find(e => e.p.id === focusId);
+  const next = nearOf(closest) ? closest : (picked || closest);
+  const near = nearOf(next);
 
   const timer = (
     <div className={`timer ${passed ? 'ok' : ''}`}>
@@ -231,7 +236,7 @@ export default function Game() {
               </>
             ) : (
               <>
-                <p className="eyebrow">{pos ? '가장 가까운 캐릭터' : '내 위치를 찾고 있어요'}</p>
+                <p className="eyebrow">{next && next === picked ? (pos ? '고른 장소까지' : '고른 장소 · 내 위치를 찾고 있어요') : (pos ? '가장 가까운 캐릭터' : '내 위치를 찾고 있어요')}</p>
                 <h2>{next?.p.name}{next?.d != null && <span className="dist"> {Math.round(next.d)}m</span>}</h2>
                 <p className="muted">{next?.p.hint}</p>
               </>
@@ -268,7 +273,7 @@ export default function Game() {
                           <div><b>{it.title}</b><small>{it.type === 'place' ? it.q : it.q.slice(0, 46) + (it.q.length > 46 ? '…' : '')}</small></div>
                           {done[it.id] ? <span className="tag">완료</span>
                             : it.type === 'place'
-                              ? <button onClick={() => setTab('map')}>지도에서 찾기</button>
+                              ? <button onClick={() => { setFocusId(it.id); setTab('map'); }}>지도에서 찾기</button>
                               : it.type === 'room'
                                 ? <button onClick={() => { setRoom(it.talk); setScreen('talk'); }}>들어가기</button>
                                 : <button onClick={() => { setTask(full); setScreen('task'); }}>하기</button>}

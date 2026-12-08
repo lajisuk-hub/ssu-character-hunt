@@ -12,10 +12,24 @@ export function Recorder({ maxSec = 1200, onBlob }) {
   const rec = useRef(null);
   const chunks = useRef([]);
   const tick = useRef(null);
+  const lock = useRef(null);                  // 화면 꺼짐 방지(Wake Lock)
+  const [hiddenWarn, setHiddenWarn] = useState(false);
+
+  // 녹음하는 동안 화면이 저절로 꺼지지 않게 붙잡아 둔다(아이폰 16.4+·안드로이드 크롬).
+  async function holdScreen() {
+    try { if (navigator.wakeLock && !lock.current) { lock.current = await navigator.wakeLock.request('screen'); lock.current.addEventListener?.('release', () => { lock.current = null; }); } } catch { /* 안 되는 기기는 안내 문구로 대신 */ }
+  }
+  function releaseScreen() { try { lock.current?.release(); } catch { /* 무시 */ } lock.current = null; }
 
   useEffect(() => {
     setCan(!!window.MediaRecorder && !!navigator.mediaDevices?.getUserMedia);
-    return () => { clearInterval(tick.current); if (rec.current?.state === 'recording') rec.current.stop(); };
+    // 다른 앱을 보고 돌아오면 화면 붙잡기를 다시 건다. 녹음 중 화면이 가려졌으면 알려 준다.
+    const onVis = () => {
+      if (rec.current?.state !== 'recording') return;
+      if (document.visibilityState === 'visible') holdScreen(); else setHiddenWarn(true);
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => { document.removeEventListener('visibilitychange', onVis); clearInterval(tick.current); releaseScreen(); if (rec.current?.state === 'recording') rec.current.stop(); };
   }, []);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
 
@@ -25,9 +39,10 @@ export function Recorder({ maxSec = 1200, onBlob }) {
   }
 
   async function start() {
-    setErr('');
+    setErr(''); setHiddenWarn(false);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      holdScreen();
       const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported?.(t)) || '';
       const r = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 32000 } : undefined);
       chunks.current = [];
@@ -35,9 +50,12 @@ export function Recorder({ maxSec = 1200, onBlob }) {
       r.onstop = () => {
         stream.getTracks().forEach(t => t.stop());
         clearInterval(tick.current);
+        releaseScreen();
         setSec(null);
         done(new Blob(chunks.current, { type: r.mimeType || 'audio/webm' }));
       };
+      // 휴대폰이 마이크를 놓아 버리면(화면 꺼짐 등) 거기까지 녹음된 것을 저장한다.
+      stream.getAudioTracks().forEach(t => t.addEventListener('ended', () => { if (r.state === 'recording') { setHiddenWarn(true); r.stop(); } }));
       r.start(1000);
       rec.current = r;
       setSec(0);
@@ -63,7 +81,8 @@ export function Recorder({ maxSec = 1200, onBlob }) {
         <input type="file" accept="audio/*" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) done(f); }} />
       </label>
       {err && <p className="warn">{err}</p>}
-      <p className="small">최대 {Math.round(maxSec / 60)}분까지 녹음돼요. 녹음 중에는 이 화면을 켜 두세요.</p>
+      {hiddenWarn && <p className="warn">녹음 중에 화면이 꺼졌거나 다른 앱으로 넘어갔어요. 녹음이 중간에 끊겼을 수 있으니, 끝낸 뒤 꼭 다시 들어 보세요. 끊겼다면 휴대폰 녹음 앱으로 녹음해 「녹음 파일 올리기」를 써 주세요.</p>}
+      <p className="small">최대 {Math.round(maxSec / 60)}분까지 녹음돼요. 녹음하는 동안 화면이 꺼지지 않게 해 두었어요. 다른 앱으로 넘어가지 말고 이 화면을 켜 두세요.</p>
     </div>
   );
 }
