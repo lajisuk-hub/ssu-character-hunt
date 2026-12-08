@@ -119,6 +119,28 @@ export default function Game() {
     } catch { /* 소리 없이도 팝업은 뜬다 */ }
   }, [me, now]);
 
+  // 휴대폰 「뒤로 가기」를 눌러도 사이트가 닫히지 않고 앱 안에서 한 화면 뒤로 간다(원장님 12-08)
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
+  useEffect(() => {
+    if (screen === 'start' || screen === 'intro') return;
+    if (!window.history.state?.ssu) window.history.pushState({ ssu: 1 }, '');
+  }, [screen]);
+  useEffect(() => {
+    let tm = null;
+    const onPop = () => {
+      const s = screenRef.current;
+      if (s === 'start' || s === 'intro') return;
+      window.history.pushState({ ssu: 1 }, '');
+      if (s === 'task') { setScreen('main'); setTab('mission'); }
+      else if (s === 'talk') { setScreen('main'); setTab('talk'); }
+      else if (s !== 'main') setScreen('main');
+      else { setNotice('뒤로 가기를 눌러도 실습 앱은 그대로예요. 시간은 계속 재지고 있어요.'); clearTimeout(tm); tm = setTimeout(() => setNotice(''), 4000); }
+    };
+    window.addEventListener('popstate', onPop);
+    return () => { window.removeEventListener('popstate', onPop); clearTimeout(tm); };
+  }, []);
+
   async function enter(sid, name) {
     const base = { sid: cleanSid(sid), name: cleanName(name) };
     let merged = readLocal()?.sid === base.sid && readLocal()?.name === base.name ? readLocal() : base;
@@ -274,13 +296,13 @@ export default function Game() {
                       const full = ALL_MISSIONS.find(m => m.id === it.id);
                       return (
                         <li key={it.id} className={done[it.id] ? 'got' : ''}>
-                          <div><b>{it.title}</b><small>{it.type === 'place' ? it.q : it.q.slice(0, 46) + (it.q.length > 46 ? '…' : '')}</small></div>
+                          <div><b>{it.title}</b>{it.kw && <em className="kw">🔑 {it.kw}</em>}<small>{it.type === 'place' ? it.q : it.q.slice(0, 46) + (it.q.length > 46 ? '…' : '')}</small></div>
                           {done[it.id] ? <span className="tag">완료</span>
                             : it.type === 'place'
                               ? <button onClick={() => { setFocusId(it.id); setTab('map'); }}>지도에서 찾기</button>
                               : it.type === 'room'
                                 ? <button onClick={() => { setRoom(it.talk); setScreen('talk'); }}>들어가기</button>
-                                : <button onClick={() => { setTask(full); setScreen('task'); }}>하기</button>}
+                                : <button onClick={() => { setTask(full); setScreen('task'); }}>{it.kw ? '보기' : '하기'}</button>}
                         </li>
                       );
                     })}
@@ -488,8 +510,8 @@ function Proof({ me, returned, passed, mins, goal, reqs, onPhoto, onBack, onCert
       {!passed && <ReqBox reqs={reqs} />}
 
       <section className="proof">
-        <h2>📷 지금 하는 활동 인증하기</h2>
-        <p className="muted">식사·카페·산책 중에도 사진 한 장으로 인증을 남길 수 있어요.</p>
+        <h2>📷 (선택) 식사·산책 사진 남기기</h2>
+        <p className="muted">꼭 안 해도 돼요. 미션이 아닌 시간(식사·카페·산책)도 사진 한 장으로 「내 실습 기록」에 남길 수 있어요.</p>
         <div className="chips">
           {['식사', '차 마시기', '산책', '토론', '기타'].map(l => <button key={l} className={label === l ? 'on' : ''} onClick={() => setLabel(l)}>{l}</button>)}
         </div>
@@ -692,14 +714,15 @@ function Task({ item, me, onDone, onBack }) {
 
   return (
     <div className="page mission">
-      <header className="bar"><button className="plain" onClick={onBack}>← 미션</button><b>{item.groupName}</b></header>
+      <header className="bar"><button className="plain" onClick={onBack}>← 미션 목록으로</button><b>{item.groupName}</b></header>
       <span className="tag" style={{ alignSelf: 'flex-start' }}>{item.title}</span>
+      {item.kw && <p className="kw-big">🔑 {item.kw}</p>}
       {t === 'video' && (!yt
         ? <div className="video empty">🎬 영상이 곧 들어가요</div>
         : item.noEmbed
           ? <a className="video thumb-link" href={`https://youtu.be/${yt}`} target="_blank" rel="noreferrer">
               <img src={`https://img.youtube.com/vi/${yt}/hqdefault.jpg`} alt={`${item.title} 미리보기`} />
-              <span>▶ 유튜브에서 보기</span>
+              <span>▶ 유튜브에서 보기 · {item.kw || item.title}</span>
             </a>
           : <div className="video"><iframe src={`https://www.youtube.com/embed/${yt}?rel=0&playsinline=1`} title={item.title} allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowFullScreen /></div>)}
       {t === 'video' && yt && <p className="small">{item.noEmbed ? '유튜브에서 영상을 다 본 뒤 이 화면으로 돌아와 답을 적어 주세요.' : <a href={`https://youtu.be/${yt}`} target="_blank" rel="noreferrer">유튜브에서 크게 보기</a>}</p>}
@@ -752,6 +775,7 @@ function Task({ item, me, onDone, onBack }) {
       {t === 'pair' && !ready && <p className="small">질문 고르기 · 녹음 · 정리본(10자 이상)을 다 하면 「미션 완료」가 눌려요.</p>}
       {err && <p className="warn">{err}</p>}
       <button className="big" disabled={busy || !ready} onClick={submit}>{busy ? '올리고 있어요…' : t === 'pledge' ? '✈️ 다짐 날리기' : '미션 완료'}</button>
+      <button className="back-big" onClick={onBack}>← 미션 목록으로 돌아가기</button>
     </div>
   );
 }
