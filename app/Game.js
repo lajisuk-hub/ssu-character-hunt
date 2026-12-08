@@ -262,6 +262,7 @@ export default function Game() {
               <p className="muted">여러 묶음 가운데 하고 싶은 미션을 골라서 해요. 먼저 「계획」에서 무엇을 할지 정해 두면 좋아요. 다 하지 않아도 돼요. 미션 답은 마무리 시간에 함께 나눠요.</p>
               <p className="small">완료 {ALL_MISSIONS.filter(m => done[m.id]).length}/{ALL_MISSIONS.length}</p>
               <ReqBox reqs={reqs} />
+              <a className="guide-link" href="/guide">🎬 사용법 영상 다시 보기</a>
               {MISSION_GROUPS.map(g => (
                 <section key={g.id} className="mgroup">
                   <h3>{g.name}{REQUIRED_TAG[g.id] && <span className="req-tag">{REQUIRED_TAG[g.id]}</span>}</h3>
@@ -396,6 +397,7 @@ function Start({ initial, onEnter }) {
       <label>이름<input value={name} onChange={e => setName(e.target.value)} maxLength={20} placeholder="이름" autoComplete="name" /></label>
       <button className="big" disabled={!ok || busy}>{busy ? '준비하고 있어요…' : '입장하기'}</button>
       <p className="small">다른 휴대폰에서도 같은 학번·이름으로 들어오면 기록이 이어져요.</p>
+      <a className="guide-link" href="/guide">🎬 처음이면 사용법 영상 먼저 보기 (3분 51초)</a>
     </form>
   );
 }
@@ -408,6 +410,7 @@ function Intro({ me, onStart, onOut }) {
       <header className="bar"><button className="plain" onClick={onOut}>← 다시 입력</button><b>{me.sid} {me.name}</b></header>
       <h1>2시간 자유 실습 안내</h1>
       <div className="intro-box">{INTRO_TEXT.map(t => <p key={t}>{t}</p>)}</div>
+      <a className="guide-link" href="/guide">🎬 사용법 영상 보기 (3분 51초)</a>
       <ol className="steps">
         <li><b>「실습 시작」을 누르면 시간이 재지기 시작해요.</b> 먼저 「계획」에서 무엇을 할지 정해요.</li>
         <li><b>🎬 영상을 보고 소감을 남겨요.</b> (영상 3개)</li>

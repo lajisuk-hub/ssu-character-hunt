@@ -355,3 +355,6 @@ table.people{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-n
 .req-box li.got b{color:#1a7f4b}
 .req-box p{margin:0}
 .pledge-name{margin:0;background:#eef4ff;border:1px solid #c5d6f5;color:#23407a;border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.5}
+.guide-link{display:block;text-align:center;background:#eaf3fc;border:1.5px solid #9cc4ea;color:#0a5c99;border-radius:12px;padding:11px 12px;font-weight:800;font-size:15px;text-decoration:none}
+.guide-page{display:flex;flex-direction:column;gap:12px}
+.guide-page h1{margin:0}
