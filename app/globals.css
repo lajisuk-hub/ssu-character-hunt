@@ -342,3 +342,16 @@ table.people{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-n
 @keyframes ansGlow{0%{box-shadow:0 0 0 0 rgba(255,255,255,.9)}100%{box-shadow:0 0 0 30px rgba(255,255,255,0),0 10px 30px rgba(0,0,0,.35)}}
 @keyframes ansRise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
 @keyframes ansBlink{50%{opacity:0}}
+/* 필수 미션(2026-12-08) */
+.req-tag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;background:#fdeee4;color:#9a3412;font-size:12px;font-weight:800;vertical-align:middle}
+.req-box{background:#fff8f1;border:2px solid #f5c7a3;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.req-box.ok{background:#f2fbf6;border-color:#9fd5b8}
+.req-box h3{margin:0;font-size:16px}
+.req-box ul,.req-box ol{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.req-box ol{padding-left:20px;list-style:decimal}
+.req-box ul li b{display:block;font-size:14.5px}
+.req-box ol li{font-size:14.5px;line-height:1.5}
+.req-box li small{color:#6b6b6b;font-size:12.5px}
+.req-box li.got b{color:#1a7f4b}
+.req-box p{margin:0}
+.pledge-name{margin:0;background:#eef4ff;border:1px solid #c5d6f5;color:#23407a;border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.5}

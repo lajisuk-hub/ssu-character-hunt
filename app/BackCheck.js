@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { PRACTICE, passMinutes } from '../lib/content';
+import { PRACTICE, passMinutes, requiredStatus } from '../lib/content';
 import { elapsedMin } from '../lib/store';
 
 // 교실에 돌아와 QR(또는 코드)로 도착을 찍는 화면. 앱 안에서도, QR 주소(/back)에서도 같은 화면을 쓴다.
@@ -22,21 +22,26 @@ export default function BackCheck({ me, code: given, inApp, onBack, onReturned, 
 
   if (me.returnedAt) {
     const mins = elapsedMin(me);
-    const ok = mins >= goal;
+    const missing = requiredStatus(me.done).filter(r => !r.ok);
+    const ok = mins >= goal && !missing.length;
     return (
       <div className="page center">
         <div className="big-emoji">{ok ? '🎉' : '🏫'}</div>
         <h1>{ok ? '실습 인정!' : '도착을 확인했어요'}</h1>
         <p className="muted">{me.sid} {me.name} · 실습 {mins}분 (인정 기준 {goal}분)</p>
         {ok ? <button className="big" onClick={onCert}>🎓 실습 인정 패스 증명서 보기</button>
-          : <p className="warn">인정 기준에 {goal - mins}분 모자라요. 진행하시는 교수님께 말씀해 주세요.</p>}
+          : <>
+            {mins < goal && <p className="warn">인정 기준에 {goal - mins}분 모자라요. 진행하시는 교수님께 말씀해 주세요.</p>}
+            {missing.length > 0 && <p className="warn">아직 안 한 필수 미션: {missing.map(r => r.label).join(', ')} — 앱으로 돌아가 마저 하면 증명서가 나와요.</p>}
+          </>}
         {onBack && <button className="btn-sub" onClick={onBack}>앱으로 돌아가기</button>}
       </div>
     );
   }
 
   const mins = elapsedMin(me);
-  const short = mins < goal;
+  const missingNow = requiredStatus(me.done).filter(r => !r.ok);
+  const short = mins < goal || missingNow.length > 0;
   const submit = e => {
     e?.preventDefault();
     if (code.trim().toUpperCase() !== PRACTICE.backCode) { setErr('코드가 달라요. 교실 QR 아래 적힌 코드를 넣어 주세요.'); return; }
@@ -59,7 +64,9 @@ export default function BackCheck({ me, code: given, inApp, onBack, onReturned, 
       {err && <p className="warn">{err}</p>}
       {confirmShort ? (
         <>
-          <p className="warn">아직 인정 기준({goal}분)에 {goal - mins}분 모자라요. 지금 끝내면 패스 증명서가 나오지 않아요.</p>
+          {mins < goal && <p className="warn">아직 인정 기준({goal}분)에 {goal - mins}분 모자라요.</p>}
+          {missingNow.length > 0 && <p className="warn">아직 안 한 필수 미션: {missingNow.map(r => r.label).join(', ')}</p>}
+          <p className="warn">지금 끝내면 패스 증명서가 나오지 않아요.</p>
           <button className="big" type="submit">그래도 지금 끝내기</button>
           <button type="button" className="btn-sub" onClick={() => setConfirmShort(false)}>조금 더 실습하기</button>
         </>

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { PLACES, TYPE_LABEL, TALKS, passMinutes, ALL_MISSIONS } from '../../lib/content';
+import { PLACES, TYPE_LABEL, TALKS, passMinutes, ALL_MISSIONS, requiredOk } from '../../lib/content';
 import { checkPin, loadPlayers, loadAllMessages, setHidden, hideMessage, elapsedMin, rank, loadVisits, visitMin, loadSummaries, saveSummary } from '../../lib/store';
 import { actName } from '../Plan';
 
@@ -63,7 +63,7 @@ export default function Admin() {
       {r.type === 'room' && <p className="small">토론방에 참여함</p>}
     </div>
   );
-  const passedN = shown.filter(p => p.returnedAt && elapsedMin(p) >= goal).length;
+  const passedN = shown.filter(p => p.returnedAt && elapsedMin(p) >= goal && requiredOk(p.done)).length;
   // 토론방 머문 시간(실습 앱 + 3D 쉼터) — 사람별·방별 분
   const stayOf = (sid, name, room) => visits.filter(v => v.sid === sid && v.name === name && (!room || v.room === room)).reduce((a, v) => a + visitMin(v), 0);
   const roomPeople = room => [...new Set(visits.filter(v => v.room === room && !hiddenPeople.has(`${v.sid}_${v.name}`)).map(v => v.name))];
@@ -112,7 +112,7 @@ export default function Admin() {
                 {shown.map(s => {
                   const mins = elapsedMin(s, now);
                   const logs = Object.values(s.logs || {});
-                  const pass = s.returnedAt && mins >= goal;
+                  const pass = s.returnedAt && mins >= goal && requiredOk(s.done);
                   return (
                     <tr key={s.id} className={open === s.id ? 'open' : ''} onClick={() => setOpen(open === s.id ? null : s.id)}>
                       <td>{s.sid}</td><td><b>{s.name}</b></td><td>{hm(s.startedAt)}</td><td>{hm(s.returnedAt)}</td>

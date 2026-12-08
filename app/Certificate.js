@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { PLACES, PRACTICE, passMinutes, ALL_MISSIONS } from '../lib/content';
+import { PLACES, PRACTICE, passMinutes, ALL_MISSIONS, requiredOk } from '../lib/content';
 import { elapsedMin } from '../lib/store';
 
 const hm = t => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -25,7 +25,7 @@ export default function Certificate({ me, onName, onBack }) {
   const [making, setMaking] = useState(true);
   const name = me.certName || me.name;
   const mins = elapsedMin(me);
-  const ok = !!me.returnedAt && mins >= passMinutes();
+  const ok = !!me.returnedAt && mins >= passMinutes() && requiredOk(me.done);
   const found = ALL_MISSIONS.filter(m => me.done?.[m.id]).length;
   const logs = Object.values(me.logs || {});
   const talks = logs.filter(l => l.kind === 'talk' || l.kind === 'voice').length;
@@ -55,7 +55,7 @@ export default function Certificate({ me, onName, onBack }) {
     return (
       <div className="page center">
         <h1>아직 증명서가 없어요</h1>
-        <p className="muted">{PRACTICE.room}에 돌아와 도착을 찍고, 실습 {passMinutes()}분 이상을 채우면 나와요.</p>
+        <p className="muted">실습 {passMinutes()}분 이상 + 필수 미션 4가지를 하고 {PRACTICE.room}에 돌아와 도착을 찍으면 나와요.</p>
         <button className="big" onClick={onBack}>돌아가기</button>
       </div>
     );
@@ -74,7 +74,7 @@ export default function Certificate({ me, onName, onBack }) {
         <h2>실습 인정 패스 증명서</h2>
         <p className="cert-sid">학번 {me.sid}</p>
         <p className="cert-name"><EditableText value={name} onChange={onName} /></p>
-        <p className="cert-body">위 사람은 숭실대학교 캠퍼스 실습에서<br />{hm(me.startedAt)} ~ {hm(me.returnedAt)} 동안 <b>{mins}분</b>의 실습을 수행하여<br />인정 기준({passMinutes()}분)을 충족하였기에 이 증명서를 드립니다.</p>
+        <p className="cert-body">위 사람은 숭실대학교 캠퍼스 실습에서<br />{hm(me.startedAt)} ~ {hm(me.returnedAt)} 동안 <b>{mins}분</b>의 실습을 수행하여<br />인정 기준({passMinutes()}분)과 필수 미션을 충족하였기에 이 증명서를 드립니다.</p>
         <div className="cert-stats">
           <span><b>{found}</b>미션 완료</span>
           <span><b>{talks}</b>토론 참여</span>

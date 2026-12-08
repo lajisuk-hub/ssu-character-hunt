@@ -1,8 +1,8 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PLACES, NEAR_METERS, TYPE_LABEL, PRACTICE, TALKS, passMinutes, talkById, MISSION_GROUPS, ALL_MISSIONS, youtubeId, HERO_CHARS, INTRO_TEXT } from '../lib/content';
+import { PLACES, NEAR_METERS, TYPE_LABEL, PRACTICE, TALKS, passMinutes, talkById, MISSION_GROUPS, ALL_MISSIONS, youtubeId, HERO_CHARS, INTRO_TEXT, requiredStatus, requiredOk, REQUIRED_TAG } from '../lib/content';
 import { cleanName, cleanSid, loadPlayer, mergePlayer, savePlayer, uploadPhoto, uploadBlob, elapsedMin, loadVisits, visitMin } from '../lib/store';
-import { Recorder, DrawPad } from './Extras';
+import { Recorder } from './Extras';
 import MapView from './MapView';
 import Certificate from './Certificate';
 import Talk from './Talk';
@@ -167,7 +167,9 @@ export default function Game() {
   const mins = elapsedMin(me, now);
   const goal = passMinutes();
   const returned = !!me.returnedAt;
-  const passed = returned && mins >= goal;
+  const reqs = requiredStatus(done);
+  const reqOk = requiredOk(done);
+  const passed = returned && mins >= goal && reqOk;
 
   if (screen === 'camera') return <CameraHunt place={place} onCatch={() => setScreen('mission')} onBack={() => setScreen('main')} />;
   if (screen === 'mission') return <Mission place={place} me={me} manual={manual} onDone={rec => finishMission(place, rec)} onBack={() => setScreen('main')} />;
@@ -259,9 +261,10 @@ export default function Game() {
               <h2>🎯 미션 고르기</h2>
               <p className="muted">여러 묶음 가운데 하고 싶은 미션을 골라서 해요. 먼저 「계획」에서 무엇을 할지 정해 두면 좋아요. 다 하지 않아도 돼요. 미션 답은 마무리 시간에 함께 나눠요.</p>
               <p className="small">완료 {ALL_MISSIONS.filter(m => done[m.id]).length}/{ALL_MISSIONS.length}</p>
+              <ReqBox reqs={reqs} />
               {MISSION_GROUPS.map(g => (
                 <section key={g.id} className="mgroup">
-                  <h3>{g.name}</h3>
+                  <h3>{g.name}{REQUIRED_TAG[g.id] && <span className="req-tag">{REQUIRED_TAG[g.id]}</span>}</h3>
                   <p className="small">{g.desc}</p>
                   {g.id === 'gallery' && <a className="link-btn" href="/gallery" target="_blank" rel="noreferrer">🖼 사진 전시회 보러 가기</a>}
                   {g.id === 'pledge' && <a className="link-btn" href="https://ssu-village.vercel.app/#pledge" target="_blank" rel="noreferrer">✈️ 숭실 하늘에 날아다니는 다짐 보기</a>}
@@ -305,7 +308,7 @@ export default function Game() {
           )}
 
           {tab === 'check' && (
-            <Proof me={me} returned={returned} passed={passed} mins={mins} goal={goal}
+            <Proof me={me} returned={returned} passed={passed} mins={mins} goal={goal} reqs={reqs}
               onPhoto={async (label, file) => { const url = await uploadPhoto(me.sid, me.name, 'check', file); addLog('photo', label, { url }); }}
               onBack={() => setScreen('back')} onCert={() => setScreen('cert')} />
           )}
@@ -413,8 +416,20 @@ function Intro({ me, onStart, onOut }) {
         <li><b>👥 여럿이 토론방에 들어가요.</b> 질문마다 방이 있어요. 3D 쉼터에서 캐릭터로 만나도 돼요.</li>
         <li><b>🏫 캠퍼스 곳곳에 숨은 캐릭터를 찾고</b>, 📸 마음에 드는 공간을 찍어 제목을 붙이면 사진 전시회에 걸려요.</li>
         <li><b>✈️ 1년 뒤 나의 다짐</b>을 남기면 마무리 시간에 숭실 하늘을 종이비행기로 날아요.</li>
-        <li><b>{PRACTICE.warnClock}에 「30분 남았어요」 알림</b>이 와요. <b>{PRACTICE.endClock}까지 {PRACTICE.returnGuide}</b>로 돌아와 QR을 찍으면 {passMinutes()}분(80%) 이상일 때 <b>실습 인정 패스 증명서</b>가 나와요.</li>
+        <li><b>{PRACTICE.warnClock}에 「30분 남았어요」 알림</b>이 와요. <b>{PRACTICE.endClock}까지 {PRACTICE.returnGuide}</b>로 돌아와 QR을 찍으면 <b>실습 인정 패스 증명서</b>가 나와요.</li>
       </ol>
+      <div className="req-box">
+        <h3>✅ 패스 증명서를 받으려면 (필수)</h3>
+        <ol>
+          <li>실습 시간 <b>{passMinutes()}분 이상</b> (2시간의 80%)</li>
+          <li><b>생각 나누기 1개</b> — 영상·질문을 보고 혼자 생각 적기 / 짝 토론 / 여럿이 토론방 중 1개</li>
+          <li><b>숭실대 찾기 1곳</b></li>
+          <li><b>사진 전시회 1장</b></li>
+          <li><b>1년 뒤 나의 다짐</b></li>
+          <li>끝나면 교실에서 <b>QR 찍기</b></li>
+        </ol>
+        <p className="small">나머지 미션은 자유롭게 골라서 해요.</p>
+      </div>
       <p className="notice-box">📌 {PRACTICE.wrapNotice}</p>
       <details className="install">
         <summary>📲 앱처럼 홈 화면에 설치하기</summary>
@@ -429,7 +444,19 @@ function Intro({ me, onStart, onOut }) {
   );
 }
 
-function Proof({ me, returned, passed, mins, goal, onPhoto, onBack, onCert }) {
+// 필수 4가지 체크 상자
+function ReqBox({ reqs }) {
+  const left = reqs.filter(r => !r.ok).length;
+  return (
+    <div className={`req-box ${left ? '' : 'ok'}`}>
+      <h3>{left ? `✅ 필수 미션 ${reqs.length - left}/${reqs.length}` : '🎉 필수 미션을 모두 했어요!'}</h3>
+      <ul>{reqs.map(r => <li key={r.id} className={r.ok ? 'got' : ''}><b>{r.ok ? '✔' : '○'} {r.label}</b><small>{r.desc}</small></li>)}</ul>
+      <p className="small">필수 미션 + 실습 시간을 채우고 교실 QR을 찍으면 패스 증명서가 나와요.</p>
+    </div>
+  );
+}
+
+function Proof({ me, returned, passed, mins, goal, reqs, onPhoto, onBack, onCert }) {
   const [label, setLabel] = useState('식사');
   const [visits, setVisits] = useState([]);
   useEffect(() => { loadVisits(me.sid, me.name).then(setVisits).catch(() => {}); }, [me.sid, me.name]);
@@ -448,10 +475,14 @@ function Proof({ me, returned, passed, mins, goal, onPhoto, onBack, onCert }) {
           <button className="big" onClick={onCert}>🎓 패스 증명서 보기</button>
         </div>
       ) : returned ? (
-        <div className="pass-box no"><h2>교실 도착 완료</h2><p>실습 {mins}분 · 인정 기준 {goal}분에 {goal - mins}분 모자라요.</p></div>
+        <div className="pass-box no"><h2>교실 도착 완료</h2>
+          {mins < goal && <p>실습 {mins}분 · 인정 기준 {goal}분에 {goal - mins}분 모자라요.</p>}
+          {reqs.some(r => !r.ok) && <p>아직 안 한 필수 미션: {reqs.filter(r => !r.ok).map(r => r.label).join(', ')}</p>}
+          <p className="small">빠진 것을 마저 하면 증명서가 나와요.</p></div>
       ) : (
         <button className="big" onClick={onBack}>🏫 {PRACTICE.room}에 돌아왔어요 (QR · 코드)</button>
       )}
+      {!passed && <ReqBox reqs={reqs} />}
 
       <section className="proof">
         <h2>📷 지금 하는 활동 인증하기</h2>
@@ -628,8 +659,6 @@ function Task({ item, me, onDone, onBack }) {
   const [voice, setVoice] = useState(null);
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState('');
-  const [drawn, setDrawn] = useState(false);
-  const pad = useRef(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
@@ -651,8 +680,7 @@ function Task({ item, me, onDone, onBack }) {
         const url = await uploadBlob(me.sid, me.name, `pair-${item.id}`, voice, ext);
         onDone({ type: 'pair', question: pq, partner: partner.trim(), voice: url, answer: text.trim() });
       } else if (t === 'pledge') {
-        const drawing = drawn ? await uploadBlob(me.sid, me.name, 'pledge', await pad.current.blob(), 'png') : null;
-        onDone({ type: 'pledge', answer: text.trim(), drawing });
+        onDone({ type: 'pledge', answer: text.trim(), drawing: null }); // 그림 없이 글만 — 비행기가 날아다님(원장님 12-08)
       } else if (t === 'gallery') {
         onDone({ type: 'gallery', title: title.trim(), answer: text.trim(), photo });
       } else onDone({ type: t, answer: text.trim(), photo });
@@ -713,9 +741,8 @@ function Task({ item, me, onDone, onBack }) {
       )}
       {t === 'pledge' && (
         <>
-          <p className="step-label">그림도 함께 날려요 (안 그려도 돼요)</p>
-          <DrawPad padRef={pad} onChange={setDrawn} />
-          <p className="small">✈️ 마무리 시간에 <a href="https://ssu-village.vercel.app/#pledge" target="_blank" rel="noreferrer">숭실 캠퍼스 하늘</a>을 종이비행기로 날아다녀요.</p>
+          <p className="pledge-name">✍️ 이름은 따로 적지 않아도 돼요. 비행기에는 <b>{me.name}</b> 님 이름이 함께 붙어요. (학번은 보이지 않아요)</p>
+          <p className="small">✈️ 「다짐 날리기」를 누르면 <a href="https://ssu-village.vercel.app/#pledge" target="_blank" rel="noreferrer">숭실 캠퍼스 하늘</a>을 종이비행기로 날아다녀요. 적으면 이루어집니다 ✨</p>
         </>
       )}
       {t !== 'pledge' && t !== 'gallery' && <p className="small">📌 미션 답은 마무리 정리 시간에 함께 나눠요.</p>}

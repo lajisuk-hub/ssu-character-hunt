@@ -26,7 +26,7 @@ export default function QrPage() {
         <p className="eyebrow">숭실대학교 교육대학원 유아교육전공 · 캠퍼스 실습</p>
         <h1>② {PRACTICE.room} 도착</h1>
         {qr.back && <img src={qr.back} alt="도착 QR" />}
-        <p>돌아오면 이 QR을 찍어 주세요. 실습 {passMinutes()}분 이상이면 <b>패스 증명서</b>가 나와요.</p>
+        <p>돌아오면 이 QR을 찍어 주세요. 실습 {passMinutes()}분 이상 + 필수 미션 4가지를 했으면 <b>패스 증명서</b>가 나와요.</p>
         <p className="code">도착 코드 <b>{PRACTICE.backCode}</b></p>
       </section>
     </main>
