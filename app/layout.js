@@ -1,4 +1,5 @@
 import './globals.css';
+import AskAdmin from './AskAdmin';
 
 export const metadata = {
   title: '숭실 캠퍼스 실습',
@@ -15,7 +16,7 @@ export default function RootLayout({ children }) {
       <head>
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
       </head>
-      <body>{children}</body>
+      <body>{children}<AskAdmin /></body>
     </html>
   );
 }

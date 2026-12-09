@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { PLACES, TYPE_LABEL, TALKS, passMinutes, ALL_MISSIONS, requiredOk } from '../../lib/content';
-import { checkPin, loadPlayers, loadAllMessages, setHidden, hideMessage, elapsedMin, rank, loadVisits, visitMin, loadSummaries, saveSummary } from '../../lib/store';
+import { postMessage, checkPin, loadPlayers, loadAllMessages, setHidden, hideMessage, elapsedMin, rank, loadVisits, visitMin, loadSummaries, saveSummary } from '../../lib/store';
 import { actName } from '../Plan';
 
 const hm = t => { if (!t) return '-'; const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -50,6 +50,12 @@ export default function Admin() {
   const hidden = list.filter(p => p.hidden);
   const goal = passMinutes();
   const hiddenPeople = new Set(hidden.map(p => `${p.sid}_${p.name}`));
+  // 관리자 문의: 사람별로 묶고, 마지막 글이 수강생 것이면 「답 기다림」
+  const askRows = msgs.filter(m => m.room === 'ask' && !m.hidden).sort((a, b) => a.at - b.at);
+  const askKey = m => (m.admin ? m.to : `${m.sid}_${m.name}`);
+  const askThreads = [...new Set(askRows.map(askKey))].map(k => ({ k, rows: askRows.filter(m => askKey(m) === k) }))
+    .sort((a, b) => b.rows[b.rows.length - 1].at - a.rows[a.rows.length - 1].at);
+  const askWait = askThreads.filter(t => !t.rows[t.rows.length - 1].admin).length;
   const liveMsgs = msgs.filter(m => !m.hidden && !hiddenPeople.has(`${m.sid}_${m.name}`));
   const Answer = ({ r }) => (
     <div className="answer-box">
@@ -88,7 +94,7 @@ export default function Admin() {
       <header className="bar admin-bar">
         <b>모아 보기 · {shown.length}명 · 인정 {passedN}명</b>
         <span>
-          {[['people', '사람별'], ['mission', '미션 답'], ['talk', '토론']].map(([k, t]) => (
+          {[['people', '사람별'], ['mission', '미션 답'], ['talk', '토론'], ['ask', `🙋 문의${askWait ? ` (${askWait})` : ''}`]].map(([k, t]) => (
             <button key={k} className={view === k ? 'on' : ''} onClick={() => setView(k)}>{t}</button>
           ))}
           <button onClick={read}>새로고침</button>
@@ -180,6 +186,25 @@ export default function Admin() {
           </section>
         );
       })}
+
+      {view === 'ask' && (
+        <section>
+          <h2>🙋 관리자 문의 <small>답 기다리는 분 {askWait}명 · 10초마다 새로 읽어요</small></h2>
+          {!askThreads.length && <p className="small">아직 문의가 없어요.</p>}
+          {askThreads.map(t => {
+            const last = t.rows[t.rows.length - 1];
+            return (
+              <div key={t.k} className={`ask-thread ${last.admin ? '' : 'wait'}`}>
+                <b>{t.k.replace('_', ' · ')}{!last.admin && ' · 🔴 답 기다림'} <button className="mini" onClick={async () => { if (confirm('이 문의를 목록에서 숨길까요?')) { for (const m of t.rows) await hideMessage(m); read(); } }}>숨기기</button></b>
+                {t.rows.map(m => <p key={m.id} className={m.admin ? 'from-admin' : 'from-me'}><small>{m.admin ? '관리자' : m.name} {hm(m.at)}</small> {m.text}</p>)}
+                <form onSubmit={async e => { e.preventDefault(); const v = e.target.r.value.trim(); if (!v) return; await postMessage('ask', { kind: 'text', text: v, admin: true, to: t.k, sid: 'admin', name: '관리자' }); e.target.reset(); read(); }}>
+                  <input name="r" placeholder="답 쓰기" maxLength={500} /><button className="mini">답 보내기</button>
+                </form>
+              </div>
+            );
+          })}
+        </section>
+      )}
 
       {view === 'talk' && TALKS.map(t => {
         const rows = liveMsgs.filter(m => m.room === t.id).sort((a, b) => a.at - b.at);
