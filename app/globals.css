@@ -462,3 +462,12 @@ table.people{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-n
 .talk-guide ol{margin:6px 0;padding-left:20px;display:flex;flex-direction:column;gap:7px;font-size:15px;line-height:1.5}
 .tg-topic{margin:4px 0;background:#f2f8fd;border-radius:12px;padding:9px 12px;font-size:14.5px}
 .exit-btn{border:2px solid #e3a58a;background:#fff4ee;color:#9a3412;border-radius:99px;font-weight:800;padding:7px 13px;white-space:nowrap}
+.finish-guide{width:100%;text-align:left;background:#f2fbf6;border:2px solid #9fd5b8;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.alarm-card .finish-guide{border:0;padding:0;background:none}
+.fg-head{font-size:42px;text-align:center;line-height:1.1}
+.finish-guide h2{text-align:center;font-size:21px;color:var(--good)}
+.finish-guide .muted{text-align:center}
+.finish-guide ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.finish-guide li{background:#fff;border:1px solid #cfe8da;border-radius:12px;padding:9px 12px;display:flex;flex-direction:column;gap:2px;font-size:15px;line-height:1.5}
+.finish-guide li>b{font-size:13.5px;color:var(--good)}
+.alarm-card:has(.finish-guide){max-height:90dvh;overflow:auto}

@@ -7,7 +7,7 @@ import MapView from './MapView';
 import Certificate from './Certificate';
 import Talk from './Talk';
 import Plan from './Plan';
-import Roadmap, { roadmapCampus, NextSteps } from './Roadmap';
+import Roadmap, { roadmapCampus, NextSteps, roadmapAllDone, FinishGuide } from './Roadmap';
 import BackCheck from './BackCheck';
 
 export const KEY = 'ssu-practice-player';
@@ -82,6 +82,14 @@ export default function Game() {
 
   // 30분마다 알림(달리기 앱처럼). 화면을 다시 켰을 때도 지난 알림을 한 번 보여 준다.
   const [alarm, setAlarm] = useState(null);
+  // 내가 정한 미션을 다 마치면 한 번 「끝났어요」 안내 창(캐릭터 찾은 화면은 그 화면에서 안내)
+  const [finishPop, setFinishPop] = useState(false);
+  useEffect(() => {
+    if (!me || me.returnedAt || !roadmapAllDone(me)) return;
+    const k = `ssu-finish-${me.sid}-${me.name}`;
+    try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch { /* 무시 */ }
+    if (screen !== 'caught') setFinishPop(true);
+  }, [me, screen]);
   useEffect(() => {
     const wake = () => { if (document.visibilityState === 'visible') setNow(Date.now()); };
     document.addEventListener('visibilitychange', wake);
@@ -225,7 +233,7 @@ export default function Game() {
         <h1>{caught.char.name}를 찾았어요!</h1>
         <p className="muted">{caught.name} 미션 완료 · {count}/{PLACES.length}</p>
         {notice && <p className="warn">{notice}</p>}
-        <NextSteps me={me} onGo={goItem} onRoadmap={() => { setScreen('main'); setTab('plan'); }} />
+        <NextSteps me={me} onGo={goItem} onRoadmap={() => { setScreen('main'); setTab('plan'); }} onBack={() => setScreen('back')} />
         <button className="link" onClick={() => setScreen('main')}>지도로 돌아가기</button>
       </div>
     );
@@ -391,6 +399,15 @@ export default function Game() {
               </ul>
             </>
           )}
+        </div>
+      )}
+
+      {finishPop && !alarm && (
+        <div className="alarm" role="dialog" aria-label="미션 완료 안내" onClick={() => setFinishPop(false)}>
+          <div className="alarm-card" onClick={e => e.stopPropagation()}>
+            <FinishGuide me={me} onBack={() => { setFinishPop(false); setScreen('back'); }} />
+            <button className="btn-line" onClick={() => setFinishPop(false)}>닫기 (시간이 남아 더 할래요)</button>
+          </div>
         </div>
       )}
 

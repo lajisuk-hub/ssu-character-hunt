@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { MISSION_GROUPS, PRACTICE, passMinutes } from '../lib/content';
+import { elapsedMin } from '../lib/store';
 
 // 필수 4가지를 챕터 4개로 나눠 한 단계씩 안내하며 「나만의 로드맵」을 만든다(원장님 2026-12-09)
 // 챕터1은 방법(영상·질문·짝 토론·토론방)부터 고르고, 방법·항목 모두 여러 개 고를 수 있다.
@@ -199,10 +200,10 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
   const allOk = !nextCh;
   return (
     <section className="roadmap">
-      <div className="rm-start">
+      {roadmapAllDone(me) ? <FinishGuide me={me} onBack={onBack} /> : <div className="rm-start">
         <b>🚩 일정대로 시작하세요!</b>
         <span>위에서부터 차례로 「하러 가기」를 누르면 돼요. 챕터마다 1개만 끝내도 필수 완료예요.</span>
-      </div>
+      </div>}
       <h3 className="rm-title">🗺️ {me.name} 님의 로드맵</h3>
       <ol className="rm-path">
         {CHAPTERS.map(ch => {
@@ -242,8 +243,9 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
 }
 
 // 미션을 하나 끝낸 뒤 「다음 일정」을 바로 보여 준다
-export function NextSteps({ me, onGo, onRoadmap }) {
+export function NextSteps({ me, onGo, onRoadmap, onBack }) {
   const done = me.done || {};
+  if (roadmapAllDone(me)) return <FinishGuide me={me} onBack={onBack} />;
   if (!me.roadmap?.confirmed) {
     return (
       <div className="next-steps">
@@ -274,6 +276,32 @@ export function NextSteps({ me, onGo, onRoadmap }) {
       </ol>
       {!todo.length && left.length > 0 && <p className="small">남은 챕터에서 할 것을 로드맵에서 골라 주세요.</p>}
       <button className="btn-line" onClick={onRoadmap}>🧭 내 로드맵 전체 보기</button>
+    </div>
+  );
+}
+
+// 내가 정한 미션(로드맵)을 모두 마쳤는지
+export function roadmapAllDone(me) {
+  if (!me?.roadmap?.confirmed) return false;
+  const done = me.done || {}, picks = picksOf(me);
+  return CHAPTERS.every(ch => picks[ch.id].length && picks[ch.id].every(id => done[id]));
+}
+
+// 다 마쳤을 때: 끝났다는 안내 + 마지막 일정·장소 + 교실 QR 인증
+export function FinishGuide({ me, onBack }) {
+  const mins = elapsedMin(me, Date.now()), goal = passMinutes();
+  return (
+    <div className="finish-guide">
+      <div className="fg-head">🎉</div>
+      <h2>{me.name} 님이 정한 미션을 모두 마쳤어요!</h2>
+      <p className="muted">수고하셨어요. 이제 마지막 일정만 남았어요.</p>
+      <ol>
+        <li><b>🕔 마지막 일정</b><span><b>{PRACTICE.endClock}까지</b> 교실로 돌아와 마무리 정리 시간에 함께해요.</span></li>
+        <li><b>📍 장소</b><span><b>{PRACTICE.room}</b></span></li>
+        <li><b>📷 도착하면</b><span>교실에 붙은 <b>QR을 휴대폰 카메라로 찍어 인증</b>하세요. 안 되면 아래 단추를 눌러 QR 아래 적힌 코드를 넣어요.</span></li>
+      </ol>
+      {mins < goal && <p className="warn">⏱ 실습 인정은 {goal}분부터예요. 지금 {mins}분 — {goal - mins}분 더 채운 뒤에 QR을 찍어 주세요. 시간이 남으면 다른 미션을 더 해 보세요.</p>}
+      <button className="big" onClick={onBack}>🏫 교실에 도착했어요 (QR 인증)</button>
     </div>
   );
 }
