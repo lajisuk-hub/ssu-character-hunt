@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PLACES, NEAR_METERS, TYPE_LABEL, PRACTICE, TALKS, passMinutes, talkById, MISSION_GROUPS, ALL_MISSIONS, youtubeId, HERO_CHARS, INTRO_TEXT, requiredStatus, requiredOk, REQUIRED_TAG } from '../lib/content';
+import { PLACES, NEAR_METERS, TYPE_LABEL, PRACTICE, TALKS, passMinutes, talkById, MISSION_GROUPS, ALL_MISSIONS, youtubeId, HERO_CHARS, INTRO_TEXT, PLANE_COLORS, requiredStatus, requiredOk, REQUIRED_TAG } from '../lib/content';
 import { cleanName, cleanSid, loadPlayer, mergePlayer, savePlayer, uploadPhoto, uploadBlob, elapsedMin, loadVisits, visitMin } from '../lib/store';
 import { Recorder } from './Extras';
 import MapView from './MapView';
@@ -321,7 +321,9 @@ export default function Game() {
                           {done[it.id] ? (it.type === 'pledge'
                             ? <span className="pledge-done"><span className="tag">완료</span>
                                 <button className="mini" onClick={() => update(p => ({ ...p, done: { ...(p.done || {}), d1: { ...(p.done?.d1 || {}), hideName: !p.done?.d1?.hideName } } }))}>
-                                  {done.d1?.hideName ? '🙂 이름 보이기' : '🙈 이름 숨기기'}</button></span>
+                                  {done.d1?.hideName ? '🙂 이름 보이기' : '🙈 이름 숨기기'}</button>
+                                <button className="mini" onClick={() => update(p => { const cur = PLANE_COLORS.findIndex(o => o.c === p.done?.d1?.color); const nx = PLANE_COLORS[(cur + 1) % PLANE_COLORS.length].c; return { ...p, done: { ...(p.done || {}), d1: { ...(p.done?.d1 || {}), color: nx } } }; })}>
+                                  <i className="dot" style={{ background: done.d1?.color || '#fff' }} /> 비행기 색 바꾸기</button></span>
                             : <span className="tag">완료</span>)
                             : it.type === 'place'
                               ? <button onClick={() => { setFocusId(it.id); setTab('map'); }}>지도에서 찾기</button>
@@ -729,6 +731,7 @@ const PAIR_QUESTIONS = [
 function Task({ item, me, onDone, onBack }) {
   const [text, setText] = useState('');
   const [hideName, setHideName] = useState(false);   // 다짐: 비행기에 이름 숨기기
+  const [planeColor, setPlaneColor] = useState(PLANE_COLORS[4].c); // 다짐: 종이비행기 색
   const [title, setTitle] = useState('');
   const [partner, setPartner] = useState('');
   const [pq, setPq] = useState('');
@@ -756,7 +759,7 @@ function Task({ item, me, onDone, onBack }) {
         const url = await uploadBlob(me.sid, me.name, `pair-${item.id}`, voice, ext);
         onDone({ type: 'pair', question: pq, partner: partner.trim(), voice: url, answer: text.trim() });
       } else if (t === 'pledge') {
-        onDone({ type: 'pledge', answer: text.trim(), drawing: null, hideName }); // 그림 없이 글만 — 비행기가 날아다님(원장님 12-08)
+        onDone({ type: 'pledge', answer: text.trim(), drawing: null, hideName, color: planeColor }); // 그림 없이 글만 — 비행기가 날아다님(원장님 12-08)
       } else if (t === 'gallery') {
         onDone({ type: 'gallery', title: title.trim(), answer: text.trim(), photo });
       } else onDone({ type: t, answer: text.trim(), photo });
@@ -818,6 +821,23 @@ function Task({ item, me, onDone, onBack }) {
       )}
       {t === 'pledge' && (
         <>
+          <div className="plane-pick">
+            <b>🎨 내 종이비행기 색 고르기</b>
+            <div className="plane-row">
+              <svg className="plane-prev" viewBox="0 0 120 80" aria-hidden="true">
+                <path d="M6 40 L114 12 L52 46 Z" fill={planeColor} stroke="#6f6350" strokeWidth="1.6" strokeLinejoin="round" />
+                <path d="M6 40 L52 46 L60 70 Z" fill={planeColor} stroke="#6f6350" strokeWidth="1.6" strokeLinejoin="round" style={{ filter: 'brightness(.86)' }} />
+                <path d="M6 40 L114 12 L64 52 Z" fill={planeColor} stroke="#6f6350" strokeWidth="1.6" strokeLinejoin="round" style={{ filter: 'brightness(.95)' }} />
+                <path d="M6 40 L114 12" stroke="#fff" strokeWidth="1.2" opacity=".8" />
+              </svg>
+              <div className="chips">
+                {PLANE_COLORS.map(o => (
+                  <button key={o.c} type="button" className={`swatch ${planeColor === o.c ? 'on' : ''}`} style={{ background: o.c }} aria-label={o.n} title={o.n} onClick={() => setPlaneColor(o.c)} />
+                ))}
+              </div>
+            </div>
+            <small>고른 색: {PLANE_COLORS.find(o => o.c === planeColor)?.n} · 숭실 하늘을 이 색 종이비행기로 날아요</small>
+          </div>
           <label className="hide-name">
             <input type="checkbox" checked={hideName} onChange={e => setHideName(e.target.checked)} />
             <span><b>🙈 이름 숨기기</b><small>체크하면 비행기에 이름 대신 「익명의 선생님」으로 보여요.</small></span>

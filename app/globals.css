@@ -511,3 +511,12 @@ table.people{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-n
 .qr-bottom .qr-msg{background:rgba(181,71,31,.85)}
 .qr-photo{display:block;background:#fff;color:var(--blue);border-radius:13px;padding:14px;font-weight:800;font-size:16px;cursor:pointer}
 .qr-photo input{display:none}
+
+.plane-pick{background:#fff;border:2px solid var(--line);border-radius:13px;padding:11px 12px;display:flex;flex-direction:column;gap:8px}
+.plane-pick small{color:var(--sub);font-size:13px}
+.plane-row{display:flex;align-items:center;gap:10px}
+.plane-prev{width:92px;flex:0 0 auto;filter:drop-shadow(0 4px 4px rgba(0,0,0,.18))}
+.plane-pick .chips{gap:7px}
+.plane-pick .swatch{width:32px;height:32px;padding:0;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #c9d2db}
+.plane-pick .swatch.on{box-shadow:0 0 0 3px var(--blue)}
+.list .pledge-done .mini .dot{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid #9aa5b1;vertical-align:-1px}
