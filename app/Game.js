@@ -7,7 +7,7 @@ import MapView from './MapView';
 import Certificate from './Certificate';
 import Talk from './Talk';
 import Plan from './Plan';
-import Roadmap from './Roadmap';
+import Roadmap, { roadmapCampus } from './Roadmap';
 import BackCheck from './BackCheck';
 
 export const KEY = 'ssu-practice-player';
@@ -229,7 +229,7 @@ export default function Game() {
   const closest = withDist[0];
   const nearOf = e => !!pos && !!e && e.d <= (e.p.near || NEAR_METERS) + Math.min(pos.acc || 0, 25);
   // 가까운 캐릭터가 있으면 그것을, 아니면 미션에서 고른 장소를 먼저 보여 준다
-  const picked = withDist.find(e => e.p.id === (focusId || me.roadmap?.campus));
+  const picked = withDist.find(e => e.p.id === (focusId || roadmapCampus(me)));
   const next = nearOf(closest) ? closest : (picked || closest);
   const near = nearOf(next);
 
@@ -320,7 +320,7 @@ export default function Game() {
           {tab === 'plan' && (
             <>
               <Roadmap me={me}
-                onPick={(ch, id) => update(p => ({ ...p, roadmap: { ...(p.roadmap || {}), [ch]: id }, roadmapAt: Date.now() }))}
+                onSave={rm => update(p => ({ ...p, roadmap: rm, roadmapAt: Date.now() }))}
                 onGo={it => {
                   if (it.group === 'campus') { setFocusId(it.id); setTab('map'); return; }
                   retTab.current = 'plan';

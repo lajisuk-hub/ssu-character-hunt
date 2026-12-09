@@ -2,126 +2,241 @@
 import { useState } from 'react';
 import { MISSION_GROUPS, PRACTICE, passMinutes } from '../lib/content';
 
-// 필수 4가지를 챕터 4개로 나눠, 챕터마다 하나씩 골라 「나만의 로드맵」을 만든다(원장님 2026-12-09)
+// 필수 4가지를 챕터 4개로 나눠 한 단계씩 안내하며 「나만의 로드맵」을 만든다(원장님 2026-12-09)
+// 챕터1은 방법(영상·질문·짝 토론·토론방)부터 고르고, 방법·항목 모두 여러 개 고를 수 있다.
 export const CHAPTERS = [
-  { id: 'think', no: 1, icon: '💭', name: '생각 나누기', desc: '영상 보기 · 질문에 답하기 · 짝 토론 · 여럿이 토론방 중에서 하나를 골라요.', groups: ['video', 'question', 'pair', 'room'] },
-  { id: 'campus', no: 2, icon: '🏫', name: '숭실대 찾기', desc: '캐릭터가 숨은 4곳 중 1곳만 가면 돼요. 건물 안까지 안 가도 근처에만 가면 열려요.', groups: ['campus'] },
-  { id: 'gallery', no: 3, icon: '📸', name: '사진 전시회', desc: '캠퍼스에서 마음에 드는 공간을 찍고 제목을 붙여요. 사진 전시회에 바로 걸려요.', groups: ['gallery'] },
-  { id: 'pledge', no: 4, icon: '✈️', name: '1년 뒤 나의 다짐', desc: '1년 뒤의 나에게 다짐을 적어요. 숭실 하늘을 종이비행기로 날아요.', groups: ['pledge'] },
+  { id: 'think', no: 1, icon: '💭', name: '생각 나누기', groups: ['video', 'question', 'pair', 'room'] },
+  { id: 'campus', no: 2, icon: '🏫', name: '숭실대 찾기', groups: ['campus'] },
+  { id: 'gallery', no: 3, icon: '📸', name: '사진 전시회', groups: ['gallery'] },
+  { id: 'pledge', no: 4, icon: '✈️', name: '1년 뒤 나의 다짐', groups: ['pledge'] },
 ];
-const chapterItems = ch => MISSION_GROUPS.filter(g => ch.groups.includes(g.id)).flatMap(g => g.items.map(it => ({ ...it, group: g.id, groupName: g.name })));
-// 사진 전시회는 사진 1장이면 되니 첫 번째만 보여 준다
-const choicesOf = ch => (ch.id === 'gallery' ? chapterItems(ch).slice(0, 1) : chapterItems(ch));
+const WAYS = [
+  { id: 'video', icon: '🎬', name: '영상 보고 의견 남기기', desc: '짧은 영상(3개 중 골라)을 보고 내 생각을 적어요.' },
+  { id: 'question', icon: '❓', name: '질문에 대한 생각 남기기', desc: '질문 8개 중 마음에 닿는 질문에 내 생각을 적어요.' },
+  { id: 'pair', icon: '🎙', name: '짝과 토론하기', desc: '동료 한 명과 이야기 나누며 녹음하고 정리본을 올려요.' },
+  { id: 'room', icon: '👥', name: '여럿이 토론방', desc: '질문마다 있는 방에 들어가 여러 명이 글·녹음으로 이야기해요.' },
+];
+const groupItems = gid => { const g = MISSION_GROUPS.find(x => x.id === gid); return g ? g.items.map(it => ({ ...it, group: g.id, groupName: g.name })) : []; };
+const chapterItems = ch => ch.groups.flatMap(groupItems);
+const ALL = CHAPTERS.flatMap(chapterItems);
+const byId = id => ALL.find(it => it.id === id);
+const asList = v => (Array.isArray(v) ? v : v ? [v] : []);
 const itemLabel = it => (it.group === 'campus' ? `🏫 ${it.title}` : `${it.groupName.split(' ')[0]} ${it.title}${it.kw ? ` · ${it.kw}` : ''}`);
+export const roadmapCampus = me => asList(me?.roadmap?.campus)[0] || null;
 
-// 고른 것(또는 이미 해 둔 것)을 챕터별로 돌려준다
-export function roadmapPicks(me) {
+// 저장된 로드맵(+이미 한 미션)을 챕터별 목록으로
+function picksOf(me) {
   const done = me.done || {}, rm = me.roadmap || {};
   return Object.fromEntries(CHAPTERS.map(ch => {
-    const items = chapterItems(ch);
-    const doneIt = items.find(it => done[it.id]);
-    const picked = items.find(it => it.id === rm[ch.id]);
-    return [ch.id, { item: doneIt || picked || null, ok: !!doneIt }];
+    const ids = new Set(asList(rm[ch.id]));
+    chapterItems(ch).forEach(it => { if (done[it.id]) ids.add(it.id); });
+    return [ch.id, [...ids].filter(byId)];
   }));
 }
 
-export default function Roadmap({ me, onPick, onGo, onBack, onMissions }) {
-  const [open, setOpen] = useState(null);
-  const picks = roadmapPicks(me);
-  const chosen = CHAPTERS.filter(ch => picks[ch.id].item).length;
-  const finished = CHAPTERS.filter(ch => picks[ch.id].ok).length;
-  const nextCh = CHAPTERS.find(ch => !picks[ch.id].ok);
+export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
+  const saved = me.roadmap || {};
+  const [step, setStep] = useState(saved.confirmed ? 'path' : 0);   // 0~3 챕터, 'confirm', 'path'
+  const [draft, setDraft] = useState(() => picksOf(me));
+  const init = picksOf(me).think.map(id => byId(id).group);
+  const [ways, setWays] = useState(() => [...new Set(init)]);
+  const done = me.done || {};
 
-  if (open) {
-    const ch = open;
-    const items = choicesOf(ch);
-    const groups = MISSION_GROUPS.filter(g => ch.groups.includes(g.id));
+  const toggle = (ch, id) => setDraft(d => ({ ...d, [ch]: d[ch].includes(id) ? (done[id] ? d[ch] : d[ch].filter(x => x !== id)) : [...d[ch], id] }));
+  const toggleWay = w => {
+    setWays(ws => ws.includes(w) ? ws.filter(x => x !== w) : [...ws, w]);
+    // 방법을 빼면 그 방법의 항목도 뺀다(이미 한 것은 남김)
+    if (ways.includes(w)) setDraft(d => ({ ...d, think: d.think.filter(id => byId(id).group !== w || done[id]) }));
+  };
+  const steps = (
+    <div className="rm-steps">
+      {CHAPTERS.map((ch, i) => <span key={ch.id} className={step === i ? 'on' : (typeof step === 'number' ? i < step : true) ? 'past' : ''}>{ch.icon} {ch.no}</span>)}
+      <span className={step === 'confirm' ? 'on' : step === 'path' ? 'past' : ''}>✔ 확인</span>
+    </div>
+  );
+  const nextBtn = (ok, label = '다음 챕터로 가기 ›') => (
+    <div className="rm-nav">
+      {step > 0 && <button className="btn-line" onClick={() => { setStep(step - 1); window.scrollTo(0, 0); }}>‹ 이전</button>}
+      <button className="big" disabled={!ok} onClick={() => { setStep(step === 3 ? 'confirm' : step + 1); window.scrollTo(0, 0); }}>{label}</button>
+    </div>
+  );
+  const pickList = (ch, items) => (
+    <div className="rm-group">
+      {items.map(it => {
+        const on = draft[ch].includes(it.id);
+        return (
+          <button key={it.id} className={`rm-choice ${on ? 'on' : ''}`} onClick={() => toggle(ch, it.id)}>
+            <b><span className="rm-check">{on ? '☑' : '☐'}</span> {it.title}{it.kw ? ` · ${it.kw}` : ''}{done[it.id] ? ' (이미 했어요)' : ''}</b>
+            <small>{it.q}</small>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  // ── 챕터 1: 생각 나누기 ──
+  if (step === 0) {
     return (
       <section className="roadmap">
-        <button className="plain left" onClick={() => setOpen(null)}>← 챕터 4개로 돌아가기</button>
-        <p className="eyebrow">챕터 {ch.no}</p>
-        <h2>{ch.icon} {ch.name}</h2>
-        <p className="muted">{ch.desc}</p>
-        <p className="notice-box">👇 이 중에서 <b>하나만</b> 골라 주세요. 나중에 바꿀 수 있어요.</p>
-        {groups.map(g => {
-          const list = items.filter(it => it.group === g.id);
-          if (!list.length) return null;
-          return (
-            <div key={g.id} className="rm-group">
-              {groups.length > 1 && <h3>{g.name}</h3>}
-              {list.map(it => {
-                const on = picks[ch.id].item?.id === it.id;
-                return (
-                  <button key={it.id} className={`rm-choice ${on ? 'on' : ''}`} onClick={() => { onPick(ch.id, it.id); setOpen(null); }}>
-                    <b>{on ? '✔ ' : ''}{it.title}{it.kw ? ` · ${it.kw}` : ''}</b>
-                    <small>{it.q}</small>
-                  </button>
-                );
-              })}
-            </div>
-          );
-        })}
+        <h2>🧭 나만의 로드맵 만들기</h2>
+        {steps}
+        <p className="eyebrow">챕터 1</p>
+        <h2>💭 생각 나누기</h2>
+        <p className="muted">오늘 어떤 방법으로 생각을 나눠 볼까요? <b>여러 개 골라도 돼요.</b> (1개만 해도 필수 완료예요)</p>
+        <p className="notice-box">① 먼저 <b>방법</b>을 눌러 고르세요.</p>
+        <div className="rm-ways">
+          {WAYS.map(w => (
+            <button key={w.id} className={`rm-way ${ways.includes(w.id) ? 'on' : ''}`} onClick={() => toggleWay(w.id)}>
+              <span className="rm-icon">{w.icon}</span><b>{w.name}</b><small>{w.desc}</small>
+              {ways.includes(w.id) && <em>✔ 골랐어요</em>}
+            </button>
+          ))}
+        </div>
+        {ways.length > 0 && <p className="notice-box">② 이제 무엇을 할지 고르세요. <b>여러 개 골라도 돼요.</b></p>}
+        {WAYS.filter(w => ways.includes(w.id)).map(w => (
+          <div key={w.id} className="rm-sub">
+            <h3>{w.icon} {w.name}</h3>
+            {pickList('think', groupItems(w.id))}
+          </div>
+        ))}
+        {nextBtn(draft.think.length > 0)}
+        {!draft.think.length && <p className="small center-text">하나 이상 고르면 다음 챕터로 갈 수 있어요.</p>}
       </section>
     );
   }
 
+  // ── 챕터 2: 숭실대 찾기 ──
+  if (step === 1) {
+    return (
+      <section className="roadmap">
+        {steps}
+        <p className="eyebrow">챕터 2</p>
+        <h2>🏫 숭실대 찾기</h2>
+        <div className="rm-explain">
+          <p>캠퍼스 곳곳 <b>4곳</b>에 우리아이들 캐릭터가 숨어 있어요. 그곳에 가면 지도에서 <b>「📷 캐릭터 찾기」</b> 단추가 나타나고, 캐릭터를 찾으면 그 장소의 미션(글쓰기·사진)을 해요.</p>
+          <p>📍 건물 안까지 안 들어가도 <b>근처에만 가면</b> 열려요. 위치가 안 잡히면 「위치가 안 잡혀요」 → 그곳 상징물 사진으로 인증해요.</p>
+          <p>✅ <b>4곳 중 1곳만 가도 필수 완료</b>예요. 더 가고 싶으면 여러 곳 골라도 돼요.</p>
+        </div>
+        <p className="notice-box">👇 갈 곳을 눌러 고르세요.</p>
+        {pickList('campus', groupItems('campus'))}
+        {nextBtn(draft.campus.length > 0)}
+      </section>
+    );
+  }
+
+  // ── 챕터 3: 사진 전시회 ──
+  if (step === 2) {
+    const g1 = groupItems('gallery')[0];
+    const on = draft.gallery.length > 0;
+    return (
+      <section className="roadmap">
+        {steps}
+        <p className="eyebrow">챕터 3</p>
+        <h2>📸 우리들의 사진 전시회</h2>
+        <div className="rm-explain">
+          <p>캠퍼스를 걷다가 <b>마음에 드는 공간</b>을 사진으로 찍고 <b>제목</b>을 붙여요.</p>
+          <p>올리면 <b>사진 전시회</b>에 금빛 액자로 바로 걸리고, 마무리 시간에 다 함께 봐요.</p>
+          <p>✅ <b>사진 1장</b>이면 필수 완료예요. (더 찍고 싶으면 「🎯 미션」에서 3장까지)</p>
+        </div>
+        <button className={`rm-choice big-choice ${on ? 'on' : ''}`} onClick={() => setDraft(d => ({ ...d, gallery: on && !draft.gallery.some(id => done[id]) ? [] : [g1.id] }))}>
+          <b><span className="rm-check">{on ? '☑' : '☐'}</span> 사진 1장 찍어 전시할게요</b>
+        </button>
+        {nextBtn(on)}
+      </section>
+    );
+  }
+
+  // ── 챕터 4: 1년 뒤 나의 다짐 ──
+  if (step === 3) {
+    const d1 = groupItems('pledge')[0];
+    const on = draft.pledge.length > 0;
+    return (
+      <section className="roadmap">
+        {steps}
+        <p className="eyebrow">챕터 4</p>
+        <h2>✈️ 1년 뒤 나의 다짐</h2>
+        <div className="rm-explain">
+          <p><b>1년 뒤의 나</b>는 어떤 모습이면 좋을까요? 나에게 보내는 다짐을 짧게 적고, 원하면 손그림도 그려요.</p>
+          <p>「다짐 날리기」를 누르면 다짐이 <b>종이비행기</b>가 되어 숭실 캠퍼스 하늘을 날아다니고, 마무리 시간에 함께 봐요.</p>
+          <p>✅ 실습이 끝나기 전, <b>마지막에</b> 남기면 좋아요.</p>
+        </div>
+        <button className={`rm-choice big-choice ${on ? 'on' : ''}`} onClick={() => setDraft(d => ({ ...d, pledge: on && !done[d1.id] ? [] : [d1.id] }))}>
+          <b><span className="rm-check">{on ? '☑' : '☐'}</span> 마지막에 다짐을 남길게요</b>
+        </button>
+        {nextBtn(on, '다 골랐어요 ›')}
+      </section>
+    );
+  }
+
+  // ── 확인 ──
+  if (step === 'confirm') {
+    return (
+      <section className="roadmap">
+        {steps}
+        <h2>🤔 이게 맞습니까?</h2>
+        <p className="muted">{me.name} 님이 고른 오늘의 일정이에요. 맞으면 「네, 맞아요」를 눌러 주세요.</p>
+        <ol className="rm-confirm">
+          {CHAPTERS.map(ch => (
+            <li key={ch.id}>
+              <small>챕터 {ch.no} · {ch.icon} {ch.name}</small>
+              {draft[ch.id].map(id => <b key={id}>{itemLabel(byId(id))}</b>)}
+            </li>
+          ))}
+          <li><small>마지막</small><b>🏁 {PRACTICE.endClock}까지 {PRACTICE.returnGuide}로 돌아와 QR 찍기</b></li>
+        </ol>
+        <div className="rm-nav">
+          <button className="btn-line" onClick={() => { setStep(0); window.scrollTo(0, 0); }}>‹ 다시 고를래요</button>
+          <button className="big" onClick={() => { onSave({ ...draft, confirmed: true }); setStep('path'); window.scrollTo(0, 0); }}>네, 맞아요</button>
+        </div>
+      </section>
+    );
+  }
+
+  // ── 완성된 길 ──
+  const picks = picksOf(me);
+  const chOk = ch => picks[ch.id].some(id => done[id]);
+  const nextCh = CHAPTERS.find(ch => !chOk(ch));
+  const allOk = !nextCh;
   return (
     <section className="roadmap">
-      <h2>🧭 나만의 로드맵</h2>
-      {chosen < CHAPTERS.length ? (
-        <p className="muted">꼭 해야 할 미션을 <b>챕터 4개</b>로 나눴어요. 챕터 버튼을 눌러 <b>하나씩</b> 골라 주세요. 4개를 다 고르면 나만의 길이 만들어져요. ({chosen}/4 고름)</p>
-      ) : (
-        <p className="muted">4개를 다 골랐어요! 아래 순서대로 하나씩 하면 돼요. 챕터 버튼을 누르면 다시 고를 수 있어요.</p>
-      )}
-
-      <div className="rm-grid">
-        {CHAPTERS.map(ch => {
-          const p = picks[ch.id];
-          return (
-            <button key={ch.id} className={`rm-chapter ${p.ok ? 'ok' : p.item ? 'picked' : ''}`} onClick={() => !p.ok && setOpen(ch)} disabled={p.ok}>
-              <span className="rm-no">챕터 {ch.no}</span>
-              <span className="rm-icon">{p.ok ? '✅' : ch.icon}</span>
-              <b>{ch.name}</b>
-              <small>{p.ok ? `완료 · ${p.item.title}` : p.item ? `고름 · ${p.item.title}` : '눌러서 고르기 ›'}</small>
-            </button>
-          );
-        })}
+      <div className="rm-start">
+        <b>🚩 일정대로 시작하세요!</b>
+        <span>위에서부터 차례로 「하러 가기」를 누르면 돼요. 챕터마다 1개만 끝내도 필수 완료예요.</span>
       </div>
-
-      {chosen === CHAPTERS.length && (
-        <>
-          <h3 className="rm-title">🗺️ {me.name} 님의 길</h3>
-          <ol className="rm-path">
-            {CHAPTERS.map(ch => {
-              const p = picks[ch.id];
-              const isNext = nextCh?.id === ch.id;
-              return (
-                <li key={ch.id} className={p.ok ? 'ok' : isNext ? 'next' : ''}>
-                  <span className="rm-dot">{p.ok ? '✔' : ch.no}</span>
-                  <div>
-                    <small>챕터 {ch.no} · {ch.name}</small>
-                    <b>{itemLabel(p.item)}</b>
-                    {p.ok ? <em>완료했어요</em>
-                      : <button className={isNext ? 'go now' : 'go'} onClick={() => onGo(p.item)}>{p.item.group === 'campus' ? '🗺️ 지도에서 찾기' : '하러 가기 ›'}</button>}
-                  </div>
-                </li>
-              );
-            })}
-            <li className={finished === 4 ? 'next' : ''}>
-              <span className="rm-dot">🏁</span>
+      <h3 className="rm-title">🗺️ {me.name} 님의 로드맵</h3>
+      <ol className="rm-path">
+        {CHAPTERS.map(ch => {
+          const ok = chOk(ch), isNext = nextCh?.id === ch.id;
+          return (
+            <li key={ch.id} className={ok ? 'ok' : isNext ? 'next' : ''}>
+              <span className="rm-dot">{ok ? '✔' : ch.no}</span>
               <div>
-                <small>마지막</small>
-                <b>{PRACTICE.endClock}까지 {PRACTICE.returnGuide}로 돌아와 QR 찍기</b>
-                <em>실습 {passMinutes()}분 이상 + 챕터 4개 + QR이면 패스 증명서가 나와요</em>
-                {finished === 4 && <button className="go now" onClick={onBack}>🏫 돌아왔어요 (QR)</button>}
+                <small>챕터 {ch.no} · {ch.name}{ok ? ' · 필수 완료 ✓' : ''}</small>
+                {picks[ch.id].map(id => {
+                  const it = byId(id);
+                  return (
+                    <div key={id} className={`rm-item ${done[id] ? 'did' : ''}`}>
+                      <b>{done[id] ? '✅ ' : ''}{itemLabel(it)}</b>
+                      {!done[id] && <button className={isNext ? 'go now' : 'go'} onClick={() => onGo(it)}>{it.group === 'campus' ? '🗺️ 지도에서 찾기' : '하러 가기 ›'}</button>}
+                    </div>
+                  );
+                })}
               </div>
             </li>
-          </ol>
-          <p className="small">시간이 남으면 「🎯 미션」에서 다른 미션도 자유롭게 해 보세요.</p>
-          <button className="btn-line" onClick={onMissions}>🎯 다른 미션 더 보기</button>
-        </>
-      )}
+          );
+        })}
+        <li className={allOk ? 'next' : ''}>
+          <span className="rm-dot">🏁</span>
+          <div>
+            <small>마지막</small>
+            <b>{PRACTICE.endClock}까지 {PRACTICE.returnGuide}로 돌아와 QR 찍기</b>
+            <em>실습 {passMinutes()}분 이상 + 챕터 4개 + QR이면 패스 증명서가 나와요</em>
+            {allOk && <button className="go now" onClick={onBack}>🏫 돌아왔어요 (QR)</button>}
+          </div>
+        </li>
+      </ol>
+      <button className="btn-line" onClick={() => { setDraft(picksOf(me)); setWays([...new Set(picksOf(me).think.map(id => byId(id).group))]); setStep(0); window.scrollTo(0, 0); }}>✏️ 로드맵 다시 만들기</button>
+      <button className="btn-line" onClick={onMissions}>🎯 다른 미션 더 보기</button>
     </section>
   );
 }
-

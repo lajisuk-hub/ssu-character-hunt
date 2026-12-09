@@ -415,3 +415,33 @@ table.people{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-n
 .rm-path li.ok em{color:var(--good);font-weight:700}
 .rm-path .go{align-self:flex-start;margin-top:4px;border:1px solid var(--blue);background:#fff;color:var(--blue);border-radius:10px;font-weight:700;padding:8px 12px}
 .rm-path .go.now{background:var(--blue);color:#fff}
+.rm-steps{display:flex;gap:4px;flex-wrap:wrap}
+.rm-steps span{flex:1;min-width:52px;text-align:center;font-size:12.5px;font-weight:800;padding:6px 2px;border-radius:99px;background:#eef2f6;color:#9aa5b1}
+.rm-steps span.past{background:#e3f0fa;color:var(--blue)}
+.rm-steps span.on{background:var(--blue);color:#fff}
+.rm-ways{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.rm-way{border:2px solid var(--line);background:#fff;border-radius:15px;padding:12px 9px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;color:var(--ink)}
+.rm-way b{font-size:15.5px;line-height:1.3}
+.rm-way small{font-size:12.5px;color:var(--sub);line-height:1.35}
+.rm-way em{font-style:normal;font-size:12.5px;font-weight:800;color:var(--blue)}
+.rm-way.on{border-color:var(--blue);background:#f2f8fd}
+.rm-sub{display:flex;flex-direction:column;gap:7px;background:#f8fafc;border-radius:14px;padding:10px}
+.rm-sub h3{margin:0;font-size:16.5px}
+.rm-check{color:var(--blue);font-size:18px}
+.rm-nav{display:flex;gap:8px;align-items:stretch}
+.rm-nav .btn-line{flex:0 0 auto;padding:12px 14px}
+.rm-nav .big{flex:1}
+.rm-explain{background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 14px}
+.rm-explain p{margin:9px 0;font-size:15px}
+.big-choice{padding:16px}
+.big-choice b{font-size:17px}
+.rm-confirm{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.rm-confirm li{background:#fff;border:1px solid var(--line);border-radius:13px;padding:10px 13px;display:flex;flex-direction:column;gap:3px}
+.rm-confirm small{color:var(--blue);font-weight:800;font-size:13px}
+.rm-confirm b{font-size:15.5px}
+.rm-start{background:#e9f7ef;border:2px solid #9fd5b8;border-radius:16px;padding:13px 15px;display:flex;flex-direction:column;gap:4px}
+.rm-start b{font-size:20px;color:var(--good)}
+.rm-start span{font-size:14px;color:#2f5a44;line-height:1.5}
+.rm-item{display:flex;flex-direction:column;gap:2px;padding:6px 0;border-top:1px dashed #e3e8ee}
+.rm-item:first-of-type{border-top:0}
+.rm-item.did b{color:var(--good)}
