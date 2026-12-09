@@ -522,3 +522,11 @@ table.people{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-n
 .list .pledge-done .mini .dot{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid #9aa5b1;vertical-align:-1px}
 
 .photo-emph{margin:4px 0 8px;padding:14px 12px;border-radius:14px;background:linear-gradient(135deg,#fff3c4,#ffd9e2);border:2px solid #f2b84b;color:#7a3d00;font-size:21px;font-weight:900;text-align:center;line-height:1.35;word-break:keep-all;box-shadow:0 3px 0 #f2b84b}
+
+.plane-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.plane-opt{background:#f7fafc;border:3px solid #e1e7ee;border-radius:14px;padding:8px 6px 7px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+.plane-opt img{width:100%;max-width:130px;height:74px;object-fit:contain;filter:drop-shadow(0 4px 4px rgba(0,0,0,.15))}
+.plane-opt span{font-size:13px;font-weight:700;color:var(--sub)}
+.plane-opt.on{border-color:var(--blue);background:#eef6ff}
+.plane-opt.on span{color:var(--blue)}
+.mini-plane{width:22px;height:16px;object-fit:contain;vertical-align:-3px}
