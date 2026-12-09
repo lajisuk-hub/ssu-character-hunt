@@ -795,15 +795,19 @@ function Task({ item, me, onDone, onBack }) {
 
       {t === 'pair' && (
         <>
-          <p className="step-label">① 함께 이야기할 질문 고르기</p>
+          <div className="rec-first">
+            <p className="step-label">① 🎙 바로 녹음 시작 — 누르면 휴대폰 마이크가 켜져요</p>
+            <p className="small">처음 한 번 「마이크 허용」을 눌러 주세요. 다 이야기하면 「녹음 끝내기」를 눌러요. (최대 20분)</p>
+            <Recorder maxSec={1200} onBlob={setVoice} />
+          </div>
+          <p className="step-label">② 함께 이야기한 질문 고르기</p>
           <div className="qpick">
             {PAIR_QUESTIONS.map(q => <button key={q} className={pq === q ? 'on' : ''} onClick={() => setPq(q)}>{q}</button>)}
           </div>
-          <p className="step-label">② 함께한 동료 이름</p>
+          <p className="step-label">③ 함께한 동료 이름</p>
           <input className="input" value={partner} onChange={e => setPartner(e.target.value)} maxLength={30} placeholder="예: 김숭실 선생님" />
-          <p className="step-label">③ 이야기 나누며 녹음하기</p>
-          <Recorder maxSec={1200} onBlob={setVoice} />
           <p className="step-label">④ 녹음 정리본 — 나눈 이야기를 정리해 주세요</p>
+          <SpeakButton onText={add => setText(v => (v ? v.replace(/\s*$/, ' ') : '') + add)} />
         </>
       )}
 
