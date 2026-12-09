@@ -7,6 +7,7 @@ import MapView from './MapView';
 import Certificate from './Certificate';
 import Talk from './Talk';
 import Plan from './Plan';
+import Roadmap from './Roadmap';
 import BackCheck from './BackCheck';
 
 export const KEY = 'ssu-practice-player';
@@ -38,6 +39,8 @@ export default function Game() {
   const [now, setNow] = useState(Date.now());
   const [focusId, setFocusId] = useState(null); // 미션에서 「지도에서 찾기」로 고른 장소
   const watch = useRef(null);
+  const retTab = useRef(null);                   // 미션·토론방을 마치거나 뒤로 가면 돌아갈 탭(로드맵에서 왔으면 로드맵)
+  const backTo = d => { setScreen('main'); setTab(retTab.current || d); retTab.current = null; };
 
   useEffect(() => {
     const s = readLocal();
@@ -132,8 +135,8 @@ export default function Game() {
       const s = screenRef.current;
       if (s === 'start' || s === 'intro') return;
       window.history.pushState({ ssu: 1 }, '');
-      if (s === 'task') { setScreen('main'); setTab('mission'); }
-      else if (s === 'talk') { setScreen('main'); setTab('talk'); }
+      if (s === 'task') backTo('mission');
+      else if (s === 'talk') backTo('talk');
       else if (s !== 'main') setScreen('main');
       else { setNotice('뒤로 가기를 눌러도 실습 앱은 그대로예요. 시간은 계속 재지고 있어요.'); clearTimeout(tm); tm = setTimeout(() => setNotice(''), 4000); }
     };
@@ -177,7 +180,7 @@ export default function Game() {
       done: { ...(prev.done || {}), [it.id]: { ...rec, at } },
       logs: { ...(prev.logs || {}), [logId]: { at, kind: 'mission', label: `${it.groupName.split(' ')[0]} ${it.title}`, url: rec.photo || null } },
     }));
-    setScreen('main'); setTab('mission');
+    backTo('mission');
   }
 
   if (!ready) return null;
@@ -195,9 +198,9 @@ export default function Game() {
 
   if (screen === 'camera') return <CameraHunt place={place} onCatch={() => setScreen('mission')} onBack={() => setScreen('main')} />;
   if (screen === 'mission') return <Mission place={place} me={me} manual={manual} onDone={rec => finishMission(place, rec)} onBack={() => setScreen('main')} />;
-  if (screen === 'task') return <Task item={task} me={me} onDone={rec => finishTask(task, rec)} onBack={() => { setScreen('main'); setTab('mission'); }} />;
+  if (screen === 'task') return <Task item={task} me={me} onDone={rec => finishTask(task, rec)} onBack={() => backTo('mission')} />;
   if (screen === 'talk') {
-    return <Talk room={room} me={me} onBack={() => { setScreen('main'); setTab('talk'); }}
+    return <Talk room={room} me={me} onBack={() => backTo('talk')}
       onPosted={(kind, url) => {
         addLog(kind === 'text' ? 'talk' : kind, `${room.name}${kind === 'voice' ? ' 녹음' : kind === 'photo' ? ' 사진' : ' 대화'}`, { url: url || null, room: room.id });
         if (!meRef.current?.done?.[room.id]) update(p => ({ ...p, done: { ...(p.done || {}), [room.id]: { type: 'room', at: Date.now() } } }));
@@ -226,7 +229,7 @@ export default function Game() {
   const closest = withDist[0];
   const nearOf = e => !!pos && !!e && e.d <= (e.p.near || NEAR_METERS) + Math.min(pos.acc || 0, 25);
   // 가까운 캐릭터가 있으면 그것을, 아니면 미션에서 고른 장소를 먼저 보여 준다
-  const picked = withDist.find(e => e.p.id === focusId);
+  const picked = withDist.find(e => e.p.id === (focusId || me.roadmap?.campus));
   const next = nearOf(closest) ? closest : (picked || closest);
   const near = nearOf(next);
 
@@ -282,9 +285,10 @@ export default function Game() {
           {tab === 'mission' && (
             <>
               <h2>🎯 미션 고르기</h2>
-              <p className="muted">여러 묶음 가운데 하고 싶은 미션을 골라서 해요. 먼저 「계획」에서 무엇을 할지 정해 두면 좋아요. 다 하지 않아도 돼요. 미션 답은 마무리 시간에 함께 나눠요.</p>
+              <p className="muted">여러 묶음 가운데 하고 싶은 미션을 골라서 해요. 꼭 할 4가지는 「🧭 로드맵」에서 챕터별로 골라요. 나머지는 다 하지 않아도 돼요. 미션 답은 마무리 시간에 함께 나눠요.</p>
               <p className="small">완료 {ALL_MISSIONS.filter(m => done[m.id]).length}/{ALL_MISSIONS.length}</p>
               <ReqBox reqs={reqs} />
+              <button className="big" onClick={() => setTab('plan')}>🧭 나만의 로드맵으로 보기</button>
               <a className="guide-link" href="/guide">🎬 사용법 영상 다시 보기</a>
               {MISSION_GROUPS.map(g => (
                 <section key={g.id} className="mgroup">
@@ -313,7 +317,23 @@ export default function Game() {
             </>
           )}
 
-          {tab === 'plan' && <Plan me={me} onSave={plan => update(p => ({ ...p, plan, planAt: Date.now() }))} />}
+          {tab === 'plan' && (
+            <>
+              <Roadmap me={me}
+                onPick={(ch, id) => update(p => ({ ...p, roadmap: { ...(p.roadmap || {}), [ch]: id }, roadmapAt: Date.now() }))}
+                onGo={it => {
+                  if (it.group === 'campus') { setFocusId(it.id); setTab('map'); return; }
+                  retTab.current = 'plan';
+                  if (it.type === 'room') { setRoom(it.talk); setScreen('talk'); }
+                  else { setTask(ALL_MISSIONS.find(m => m.id === it.id)); setScreen('task'); }
+                }}
+                onBack={() => setScreen('back')} onMissions={() => setTab('mission')} />
+              <details className="install">
+                <summary>⏰ (선택) 시간표도 짜 보기</summary>
+                <Plan me={me} onSave={plan => update(p => ({ ...p, plan, planAt: Date.now() }))} />
+              </details>
+            </>
+          )}
 
           {tab === 'talk' && (
             <>
@@ -396,7 +416,7 @@ export default function Game() {
       )}
 
       <nav className="tabs">
-        {[['map', '🗺️', '지도'], ['mission', '🎯', '미션'], ['plan', '📝', '계획'], ['talk', '💬', '토론'], ['check', '✅', '인증·도착']].map(([k, i, t]) => (
+        {[['map', '🗺️', '지도'], ['mission', '🎯', '미션'], ['plan', '🧭', '로드맵'], ['talk', '💬', '토론'], ['check', '✅', '인증·도착']].map(([k, i, t]) => (
           <button key={k} className={tab === k || (k === 'map' && tab === 'list') ? 'on' : ''} onClick={() => setTab(k)}><span>{i}</span>{t}</button>
         ))}
       </nav>
@@ -435,7 +455,7 @@ function Intro({ me, onStart, onOut }) {
       <div className="intro-box">{INTRO_TEXT.map(t => <p key={t}>{t}</p>)}</div>
       <a className="guide-link" href="/guide">🎬 사용법 영상 보기 (3분 51초)</a>
       <ol className="steps">
-        <li><b>「실습 시작」을 누르면 시간이 재지기 시작해요.</b> 먼저 「계획」에서 무엇을 할지 정해요.</li>
+        <li><b>「실습 시작」을 누르면 시간이 재지기 시작해요.</b> 먼저 <b>챕터 4개에서 하나씩 골라 「🧭 나만의 로드맵」</b>을 만들어요. 그 순서대로 하면 돼요.</li>
         <li><b>🎬 영상을 보고 소감을 남겨요.</b> (영상 3개)</li>
         <li><b>❓ 질문 목록에서 마음에 닿는 질문을 골라</b> 내 생각을 정리해 적어요.</li>
         <li><b>🎙 짝과 토론해요.</b> 질문 하나를 골라 동료와 이야기 나누며 녹음하고, 정리본을 올려요.</li>
@@ -449,7 +469,7 @@ function Intro({ me, onStart, onOut }) {
         <ol>
           <li>실습 시간 <b>{passMinutes()}분 이상</b> (2시간의 80%)</li>
           <li><b>생각 나누기 1개</b> — 영상·질문을 보고 혼자 생각 적기 / 짝 토론 / 여럿이 토론방 중 1개</li>
-          <li><b>숭실대 찾기 1곳</b></li>
+          <li><b>숭실대 찾기 1곳</b> (캐릭터 4곳 중 1곳만)</li>
           <li><b>사진 전시회 1장</b></li>
           <li><b>1년 뒤 나의 다짐</b></li>
           <li>끝나면 교실에서 <b>QR 찍기</b></li>
