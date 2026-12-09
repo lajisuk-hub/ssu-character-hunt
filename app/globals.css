@@ -545,3 +545,12 @@ table.people{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-n
 .speak-btn{border:0;border-radius:13px;padding:13px;font-size:17px;font-weight:800;background:#2a6fb0;color:#fff}
 .speak-btn.on{background:#d9345a;animation:pulse 1.2s infinite}
 .speak-msg{font-size:13px !important;color:#7a3d00 !important}
+.rm-home{display:flex;flex-direction:column;gap:12px;margin:6px 0 14px}
+.rm-home-btn{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:3px solid #cfe0f0;border-radius:18px;padding:16px 14px;cursor:pointer;box-shadow:0 3px 0 #cfe0f0}
+.rm-home-btn.on{border-color:var(--blue);background:#eef6ff}
+.rm-home-no{flex:0 0 auto;width:40px;height:40px;border-radius:50%;background:var(--blue);color:#fff;font-weight:900;font-size:20px;display:flex;align-items:center;justify-content:center}
+.rm-home-txt{flex:1;display:flex;flex-direction:column;gap:4px}
+.rm-home-txt b{font-size:18px}
+.rm-home-txt small{font-size:14px;color:var(--sub)}
+.rm-home-txt em{font-style:normal;font-size:13px;font-weight:800;color:#b5471f}
+.rm-home-go{font-size:26px;font-weight:900;color:var(--blue)}
