@@ -520,3 +520,5 @@ table.people{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-n
 .plane-pick .swatch{width:32px;height:32px;padding:0;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #c9d2db}
 .plane-pick .swatch.on{box-shadow:0 0 0 3px var(--blue)}
 .list .pledge-done .mini .dot{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid #9aa5b1;vertical-align:-1px}
+
+.photo-emph{margin:4px 0 8px;padding:14px 12px;border-radius:14px;background:linear-gradient(135deg,#fff3c4,#ffd9e2);border:2px solid #f2b84b;color:#7a3d00;font-size:21px;font-weight:900;text-align:center;line-height:1.35;word-break:keep-all;box-shadow:0 3px 0 #f2b84b}

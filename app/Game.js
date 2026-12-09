@@ -780,6 +780,7 @@ function Task({ item, me, onDone, onBack }) {
             </a>
           : <div className="video"><iframe src={`https://www.youtube.com/embed/${yt}?rel=0&playsinline=1`} title={item.title} allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowFullScreen /></div>)}
       {t === 'video' && yt && <p className="small">{item.noEmbed ? '유튜브에서 영상을 다 본 뒤 이 화면으로 돌아와 답을 적어 주세요.' : <a href={`https://youtu.be/${yt}`} target="_blank" rel="noreferrer">유튜브에서 크게 보기</a>}</p>}
+      {t === 'gallery' && <p className="photo-emph">📸 오늘을 기념할 사진을 찍어 주세요!</p>}
       <h2>{item.q}</h2>
 
       {t === 'pair' && (

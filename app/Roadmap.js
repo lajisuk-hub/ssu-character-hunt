@@ -135,7 +135,8 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
         <p className="eyebrow">챕터 3</p>
         <h2>📸 우리들의 사진 전시회</h2>
         <div className="rm-explain">
-          <p>그냥 사진 말고, <b>오늘을 기념할 사진</b>을 찍고 <b>제목</b>을 붙여요. 함께한 동기·선생님, 웃음이 터진 순간, 마음에 남은 공간 무엇이든 좋아요.</p>
+          <p className="photo-emph">📸 오늘을 기념할 사진을 찍어 주세요!</p>
+          <p>찍은 사진에 <b>제목</b>을 붙여요. 함께한 동기·선생님, 웃음이 터진 순간, 마음에 남은 공간 무엇이든 좋아요.</p>
           <p>찍은 사진은 <b>사진 전시회에 전시됩니다.</b> 금빛 액자로 바로 걸리고, 마무리 시간에 다 함께 봐요.</p>
           <p>✅ <b>사진 1장</b>이면 필수 완료예요. (더 찍고 싶으면 「🎯 미션」에서 3장까지)</p>
         </div>
