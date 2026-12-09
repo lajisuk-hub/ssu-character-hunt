@@ -486,7 +486,7 @@ function Intro({ me, onStart, onOut }) {
         <li><b>❓ 질문 목록에서 마음에 닿는 질문을 골라</b> 내 생각을 정리해 적어요.</li>
         <li><b>🎙 짝과 토론해요.</b> 질문 하나를 골라 동료와 이야기 나누며 녹음하고, 정리본을 올려요.</li>
         <li><b>👥 여럿이 토론방에 들어가요.</b> 질문마다 방이 있어요. 3D 쉼터에서 캐릭터로 만나도 돼요.</li>
-        <li><b>🏫 캠퍼스 곳곳에 숨은 캐릭터를 찾고</b>, 📸 마음에 드는 공간을 찍어 제목을 붙이면 사진 전시회에 걸려요.</li>
+        <li><b>🏫 캠퍼스 곳곳에 숨은 캐릭터를 찾고</b>, 📸 오늘을 기념할 사진을 찍어 제목을 붙이면 사진 전시회에 전시돼요.</li>
         <li><b>✈️ 1년 뒤 나의 다짐</b>을 남기면 마무리 시간에 숭실 하늘을 종이비행기로 날아요.</li>
         <li><b>{PRACTICE.warnClock}에 「30분 남았어요」 알림</b>이 와요. <b>{PRACTICE.endClock}까지 {PRACTICE.returnGuide}</b>로 돌아와 QR을 찍으면 <b>실습 인정 패스 증명서</b>가 나와요.</li>
       </ol>
@@ -808,10 +808,10 @@ function Task({ item, me, onDone, onBack }) {
       {t === 'gallery' && (
         <>
           <p className="step-label">사진 제목</p>
-          <input className="input" value={title} onChange={e => setTitle(e.target.value)} maxLength={30} placeholder="예: 겨울 햇살이 머무는 계단" />
+          <input className="input" value={title} onChange={e => setTitle(e.target.value)} maxLength={30} placeholder="예: 동기들과 함께한 숭실의 오후" />
           <p className="step-label">한 줄 이야기 (안 써도 돼요)</p>
-          <input className="input" value={text} onChange={e => setText(e.target.value)} maxLength={80} placeholder="이 공간이 마음에 든 까닭" />
-          <p className="small">🖼 올리면 <a href="/gallery" target="_blank" rel="noreferrer">사진 전시회</a>에 바로 걸려요.</p>
+          <input className="input" value={text} onChange={e => setText(e.target.value)} maxLength={80} placeholder="이 사진으로 기념하고 싶은 오늘" />
+          <p className="small">🖼 올린 사진은 <a href="/gallery" target="_blank" rel="noreferrer">사진 전시회</a>에 바로 걸리고, 마무리 시간에 다 함께 보며 전시됩니다.</p>
         </>
       )}
 
