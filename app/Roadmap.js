@@ -245,7 +245,7 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
     <section className="roadmap">
       {roadmapAllDone(me) ? <FinishGuide me={me} onBack={onBack} /> : <div className="rm-start">
         <b>🚩 일정대로 시작하세요!</b>
-        <span>위에서부터 차례로 「하러 가기」를 누르면 돼요. 챕터마다 1개만 끝내도 필수 완료예요.</span>
+        <span>위에서부터 차례로 「하러 가기」를 누르면 돼요. 다 하면 17:00까지 강의실로 돌아와 QR을 찍어요.</span>
       </div>}
       <h3 className="rm-title">📋 {me.name} 님의 오늘 일정표</h3>
       <ol className="rm-path">
@@ -255,7 +255,7 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
             <li key={ch.id} className={ok ? 'ok' : isNext ? 'next' : ''}>
               <span className="rm-dot">{ok ? '✔' : ch.no}</span>
               <div>
-                <small>챕터 {ch.no} · {ch.name}{ok ? ' · 필수 완료 ✓' : ''}</small>
+                <small>{ch.icon} {ch.name}{ok ? ' · 필수 완료 ✓' : ''}</small>
                 {!picks[ch.id].length && (
                   <div className="rm-item">
                     <b>아직 고른 것이 없어요</b>
@@ -300,7 +300,7 @@ export function NextSteps({ me, onGo, onRoadmap, onBack }) {
       <div className="next-steps">
         <b>🧭 다음엔 무엇을 할까요?</b>
         <p className="small">「나만의 로드맵」을 만들면 다음 일정을 차례로 안내해 드려요.</p>
-        <button className="big" onClick={onRoadmap}>🧭 나만의 로드맵 만들기</button>
+        <button className="big" onClick={onRoadmap}>📋 오늘 할 것 고르기</button>
       </div>
     );
   }
@@ -312,19 +312,19 @@ export function NextSteps({ me, onGo, onRoadmap, onBack }) {
   const left = CHAPTERS.filter(ch => !chOk(ch));
   return (
     <div className="next-steps">
-      <b>🧭 {me.name} 님의 다음 일정</b>
-      {left.length ? <p className="small">필수 챕터 {4 - left.length}/4 완료 · 남은 챕터: {left.map(ch => `${ch.icon} ${ch.name}`).join(', ')}</p>
+      <b>📋 {me.name} 님의 다음 일정</b>
+      {left.length ? <p className="small">{4 - left.length}/4 완료 · 남은 것: {left.map(ch => `${ch.icon} ${ch.name}`).join(', ')}</p>
         : <p className="small">🎉 정한 미션을 모두 끝냈어요! {PRACTICE.endClock}까지 {PRACTICE.returnGuide}로 돌아와 QR을 찍어 주세요.</p>}
       <ol>
         {todo.slice(0, 3).map(({ ch, it, must }, i) => (
           <li key={it.id} className={i === 0 ? 'now' : ''}>
-            <div><small>챕터 {ch.no} · {ch.name}{must ? ' · 필수' : ''}</small><b>{itemLabel(it)}</b></div>
+            <div><small>{ch.icon} {ch.name}{must ? ' · 필수' : ''}</small><b>{itemLabel(it)}</b></div>
             <button onClick={() => onGo(it)}>{i === 0 ? '바로 가기 ›' : '가기'}</button>
           </li>
         ))}
       </ol>
       {!todo.length && left.length > 0 && <p className="small">남은 챕터에서 할 것을 로드맵에서 골라 주세요.</p>}
-      <button className="btn-line" onClick={onRoadmap}>🧭 내 로드맵 전체 보기</button>
+      <button className="btn-line" onClick={onRoadmap}>📋 내 오늘 일정표 보기</button>
     </div>
   );
 }

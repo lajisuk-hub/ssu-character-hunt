@@ -147,7 +147,7 @@ export default function Talk({ room, me, onBack, onPosted }) {
             <p>이 방에 <b>{stay}분</b> 머물렀어요.{mineCount ? ` 내가 남긴 글·녹음·사진 ${mineCount}개는 그대로 남아요.` : ''}</p>
             {mineCount ? <p className="good">✅ 이 토론방 미션은 완료됐어요.</p>
               : <p className="warn">아직 이 방에 글을 남기지 않았어요. 글 하나를 남겨야 미션이 완료돼요.</p>}
-            <p className="small">나간 뒤에도 「💬 토론」 탭이나 로드맵에서 언제든 다시 들어올 수 있어요.</p>
+            <p className="small">나간 뒤에도 「💬 토론」 탭이나 「📋 오늘 일정」에서 언제든 다시 들어올 수 있어요.</p>
             <button className="big" onClick={onBack}>네, 나갈게요</button>
             <button className="btn-line" onClick={() => setLeaving(false)}>{mineCount ? '조금 더 있을게요' : '글 남기고 나갈게요'}</button>
           </div>
