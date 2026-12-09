@@ -39,7 +39,7 @@ function picksOf(me) {
 export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
   const saved = me.roadmap || {};
   const [step, setStep] = useState(saved.confirmed ? 'path' : 'home');   // home(3가지 고르기) · 0 생각 나누기 · 1 숭실대 찾기(+사진) · 3 다짐 · confirm · path
-  const [draft, setDraft] = useState(() => { const p = picksOf(me); if (!p.campus.includes(MUST_PLACE)) p.campus = [MUST_PLACE, ...p.campus]; if (!p.gallery.length) p.gallery = [groupItems('gallery')[0].id]; return p; });
+  const [draft, setDraft] = useState(() => { const p = picksOf(me); if (!p.campus.includes(MUST_PLACE)) p.campus = [MUST_PLACE, ...p.campus]; if (!p.gallery.length) p.gallery = [groupItems('gallery')[0].id]; if (!p.pledge.length) p.pledge = [groupItems('pledge')[0].id]; return p; });   // 다짐도 필수(12-09)
   const init = picksOf(me).think.map(id => byId(id).group);
   const [ways, setWays] = useState(() => [...new Set(init)]);
   const [qOn, setQOn] = useState(() => init.some(g => ['question', 'pair', 'room'].includes(g)));   // 「질문으로 생각 나누기」를 골랐는지
@@ -89,7 +89,7 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
     const BIG = [
       { st: 0, no: 1, icon: '💭', name: '영상 및 질문을 통한 생각 나누기', desc: '영상을 보거나, 질문으로 혼자·짝·토론방에서 생각을 나눠요.', ok: thinkOk },
       { st: 1, no: 2, icon: '🏫', name: '숭실대 찾기', desc: '캠퍼스에 숨은 캐릭터 찾기 + 오늘을 기념할 사진 찍기', ok: true, sub: '「최고의 한 컷」은 꼭' },
-      { st: 3, no: 3, icon: '✈️', name: '1년 뒤 나의 다짐', desc: '마지막에 다짐을 남기면 종이비행기로 날아가요.', ok: draft.pledge.length > 0 },
+      { st: 3, no: 3, icon: '✈️', name: '1년 뒤 나의 다짐', desc: '마지막에 다짐을 남기면 종이비행기로 날아가요.', ok: true, sub: '다짐은 꼭(필수)' },
     ];
     return (
       <section className="roadmap">
@@ -197,8 +197,8 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
           <p>「다짐 날리기」를 누르면 다짐이 <b>종이비행기</b>가 되어 숭실 캠퍼스 하늘을 날아다니고, 마무리 시간에 함께 봐요.</p>
           <p>✅ 실습이 끝나기 전, <b>마지막에</b> 남기면 좋아요.</p>
         </div>
-        <button className={`rm-choice big-choice ${on ? 'on' : ''}`} onClick={() => setDraft(d => ({ ...d, pledge: on && !done[d1.id] ? [] : [d1.id] }))}>
-          <b><span className="rm-check">{on ? '☑' : '☐'}</span> 마지막에 다짐을 남길게요</b>
+        <button className={`rm-choice big-choice ${on ? 'on' : ''}`} onClick={() => {}}>
+          <b><span className="rm-check">☑</span> 마지막에 다짐을 남길게요 ⭐ 필수</b>
         </button>
         {nextBtn(on, '다 골랐어요 ›')}
       </section>
@@ -301,7 +301,7 @@ export function NextSteps({ me, onGo, onRoadmap, onBack }) {
     <div className="next-steps">
       <b>🧭 {me.name} 님의 다음 일정</b>
       {left.length ? <p className="small">필수 챕터 {4 - left.length}/4 완료 · 남은 챕터: {left.map(ch => `${ch.icon} ${ch.name}`).join(', ')}</p>
-        : <p className="small">🎉 필수 챕터 4개를 모두 끝냈어요! {PRACTICE.endClock}까지 {PRACTICE.returnGuide}로 돌아와 QR을 찍어 주세요.</p>}
+        : <p className="small">🎉 정한 미션을 모두 끝냈어요! {PRACTICE.endClock}까지 {PRACTICE.returnGuide}로 돌아와 QR을 찍어 주세요.</p>}
       <ol>
         {todo.slice(0, 3).map(({ ch, it, must }, i) => (
           <li key={it.id} className={i === 0 ? 'now' : ''}>
