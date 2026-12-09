@@ -285,6 +285,7 @@ export default function Game() {
               </>
             ) : (
               <>
+                <button className="back-plan" onClick={() => setTab('plan')}>‹ 📋 내 오늘 일정표로 돌아가기</button>
                 <p className="eyebrow">{next && next === picked ? (pos ? '고른 장소까지' : '고른 장소 · 내 위치를 찾고 있어요') : (pos ? '가장 가까운 캐릭터' : '내 위치를 찾고 있어요')}</p>
                 <h2>{next?.p.name}{next?.d != null && <span className="dist"> {Math.round(next.d)}m</span>}</h2>
                 <p className="muted">{next?.p.hint}</p>
@@ -310,7 +311,7 @@ export default function Game() {
               <p className="muted">여러 묶음 가운데 하고 싶은 미션을 골라서 해요. 꼭 할 4가지는 「🧭 로드맵」에서 챕터별로 골라요. 나머지는 다 하지 않아도 돼요. 미션 답은 마무리 시간에 함께 나눠요.</p>
               <p className="small">완료 {ALL_MISSIONS.filter(m => done[m.id]).length}/{ALL_MISSIONS.length}</p>
               <ReqBox reqs={reqs} />
-              <button className="big" onClick={() => setTab('plan')}>🧭 나만의 로드맵으로 보기</button>
+              <button className="big" onClick={() => setTab('plan')}>📋 나의 오늘 일정표 보기</button>
               <a className="guide-link" href="/guide">🎬 사용법 영상 다시 보기</a>
               {MISSION_GROUPS.map(g => (
                 <section key={g.id} className="mgroup">
@@ -448,7 +449,7 @@ export default function Game() {
       )}
 
       <nav className="tabs">
-        {[['map', '🗺️', '지도'], ['mission', '🎯', '미션'], ['plan', '🧭', '로드맵'], ['talk', '💬', '토론'], ['check', '✅', '인증·도착']].map(([k, i, t]) => (
+        {[['map', '🗺️', '지도'], ['mission', '🎯', '미션'], ['plan', '📋', '오늘 일정'], ['talk', '💬', '토론'], ['check', '✅', '인증·도착']].map(([k, i, t]) => (
           <button key={k} className={tab === k || (k === 'map' && tab === 'list') ? 'on' : ''} onClick={() => setTab(k)}><span>{i}</span>{t}</button>
         ))}
       </nav>

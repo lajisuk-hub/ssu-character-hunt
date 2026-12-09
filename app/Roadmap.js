@@ -63,12 +63,14 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
     </div>
   );
   const NEXT = { 0: 1, 1: 3, 3: 'confirm' }, PREV = { 0: 'home', 1: 0, 3: 1 };
-  const nextBtn = (ok, label = '다음 단계로 가기 ›') => (
-    <div className="rm-nav">
-      <button className="btn-line" onClick={() => go(PREV[step])}>‹ 이전</button>
-      <button className="big" disabled={!ok} onClick={() => go(NEXT[step])}>{label}</button>
-    </div>
+  // 고르고 나면 「오늘 할 것」 화면으로 돌아간다(원장님 12-09). 바로 다음 단계로 가는 작은 단추도 남긴다.
+  const nextBtn = (ok, label = '다음 단계 ›') => (
+    <>
+      <button className="big" disabled={!ok} onClick={() => go('home')}>✔ 골랐어요 · 오늘 할 것으로 돌아가기</button>
+      {ok && NEXT[step] !== 'confirm' && <button className="btn-sub" onClick={() => go(NEXT[step])}>{label.replace('다음:', '바로 다음:')}</button>}
+    </>
   );
+  const homeTop = <button className="rm-hometop" onClick={() => go('home')}>‹ 📋 오늘 할 것으로</button>;
   const pickList = (ch, items) => (
     <div className="rm-group">
       {items.map(it => {
@@ -94,7 +96,7 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
     return (
       <section className="roadmap">
         <h2>🧭 오늘 할 것을 선택하세요</h2>
-        <p className="notice-box">👇 각 버튼을 눌러서 하고자 하는 것을 선택하세요. <b>1번부터 차례로</b> 누르면 돼요.</p>
+        <p className="notice-box">👇 각 버튼을 눌러 오늘 할 것을 선택하세요. <b>1번부터 차례로 누르거나, 하고 싶은 것부터 하셔도 됩니다.</b> 고르고 나면 이 화면으로 다시 돌아와요.</p>
         <div className="rm-home">
           {BIG.map(x => (
             <button key={x.no} className={`rm-home-btn ${seen.has(x.st) && x.ok ? 'on' : ''}`} onClick={() => go(x.st)}>
@@ -104,7 +106,8 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
             </button>
           ))}
         </div>
-        {thinkOk && draft.pledge.length > 0 && <button className="big" onClick={() => go('confirm')}>다 골랐어요 › 확인하기</button>}
+        {thinkOk ? <button className="big" onClick={() => go('confirm')}>다 골랐어요 › 오늘 일정표 만들기</button>
+          : <p className="small center-text">1번에서 하나 이상 고르면 오늘 일정표를 만들 수 있어요.</p>}
       </section>
     );
   }
@@ -123,6 +126,7 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
     );
     return (
       <section className="roadmap">
+        {homeTop}
         {steps}
         <p className="eyebrow">1단계</p>
         <h2>💭 영상 및 질문을 통한 생각 나누기</h2>
@@ -162,6 +166,7 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
   if (step === 1) {
     return (
       <section className="roadmap">
+        {homeTop}
         {steps}
         <p className="eyebrow">2단계</p>
         <h2>🏫 숭실대 찾기</h2>
@@ -189,6 +194,7 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
     const on = draft.pledge.length > 0;
     return (
       <section className="roadmap">
+        {homeTop}
         {steps}
         <p className="eyebrow">3단계</p>
         <h2>✈️ 1년 뒤 나의 다짐</h2>
@@ -240,7 +246,7 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
         <b>🚩 일정대로 시작하세요!</b>
         <span>위에서부터 차례로 「하러 가기」를 누르면 돼요. 챕터마다 1개만 끝내도 필수 완료예요.</span>
       </div>}
-      <h3 className="rm-title">🗺️ {me.name} 님의 로드맵</h3>
+      <h3 className="rm-title">📋 {me.name} 님의 오늘 일정표</h3>
       <ol className="rm-path">
         {CHAPTERS.map(ch => {
           const ok = chOk(ch), isNext = nextCh?.id === ch.id;
@@ -249,6 +255,12 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
               <span className="rm-dot">{ok ? '✔' : ch.no}</span>
               <div>
                 <small>챕터 {ch.no} · {ch.name}{ok ? ' · 필수 완료 ✓' : ''}</small>
+                {!picks[ch.id].length && (
+                  <div className="rm-item">
+                    <b>아직 고른 것이 없어요</b>
+                    <button className="btn-line" onClick={() => { setDraft(picksOf(me)); go(ch.id === 'think' ? 0 : ch.id === 'pledge' ? 3 : 1); }}>👉 고르러 가기</button>
+                  </div>
+                )}
                 {picks[ch.id].map(id => {
                   const it = byId(id);
                   return (
@@ -272,7 +284,7 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
           </div>
         </li>
       </ol>
-      <button className="btn-line" onClick={() => { setDraft(picksOf(me)); setWays([...new Set(picksOf(me).think.map(id => byId(id).group))]); go('home'); }}>✏️ 로드맵 다시 만들기</button>
+      <button className="btn-line" onClick={() => { setDraft(picksOf(me)); setWays([...new Set(picksOf(me).think.map(id => byId(id).group))]); go('home'); }}>✏️ 오늘 할 것 다시 고르기</button>
       <button className="btn-line" onClick={onMissions}>🎯 다른 미션 더 보기</button>
     </section>
   );

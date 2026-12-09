@@ -554,3 +554,5 @@ table.people{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-n
 .rm-home-txt small{font-size:14px;color:var(--sub)}
 .rm-home-txt em{font-style:normal;font-size:13px;font-weight:800;color:#b5471f}
 .rm-home-go{font-size:26px;font-weight:900;color:var(--blue)}
+.rm-hometop{align-self:flex-start;border:2px solid var(--blue);background:#fff;color:var(--blue);border-radius:999px;padding:8px 14px;font-weight:800;font-size:15px;margin-bottom:6px}
+.back-plan{display:block;width:100%;margin:0 0 10px;border:2px solid var(--blue);background:#eef6ff;color:var(--blue);border-radius:13px;padding:10px;font-weight:800;font-size:16px}
