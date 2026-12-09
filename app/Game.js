@@ -265,6 +265,7 @@ export default function Game() {
                 <p className="muted">{next?.p.hint}</p>
               </>
             )}
+            {count < PLACES.length && <p className="small">📍 건물 안까지 안 들어가도 <b>근처에만 가면</b> 캐릭터가 열려요. 「📷 캐릭터 찾기」 단추만 누르면 돼요.</p>}
             <p className="small">💬 표시는 토론 쉼터예요. 눌러서 들어가요.</p>
             {geoErr && <p className="warn">{geoErr}</p>}
             {notice && <p className="warn">{notice}</p>}
@@ -661,6 +662,7 @@ function Mission({ place, me, manual, onDone, onBack }) {
           </label>
         </div>
       )}
+      {(m.type === 'text' || m.type === 'ai') && <p className="small">✏️ <b>5자 이상</b> 적어야 「미션 완료」가 눌려요.{text.trim().length < 5 && text.trim().length > 0 ? ` (지금 ${text.trim().length}자)` : ''}</p>}
       <p className="small">📌 미션 답은 마무리 정리 시간에 함께 나눠요.</p>
 
       {err && <p className="warn">{err}</p>}
