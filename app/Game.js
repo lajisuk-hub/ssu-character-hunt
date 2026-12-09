@@ -474,7 +474,7 @@ function Start({ initial, onEnter }) {
       <label>이름<input value={name} onChange={e => setName(e.target.value)} maxLength={20} placeholder="이름" autoComplete="name" /></label>
       <button className="big" disabled={!ok || busy}>{busy ? '준비하고 있어요…' : '입장하기'}</button>
       <p className="small">다른 휴대폰에서도 같은 학번·이름으로 들어오면 기록이 이어져요.</p>
-      <a className="guide-link" href="/guide">🎬 처음이면 사용법 영상 먼저 보기 (3분 51초)</a>
+      <a className="guide-link" href="/guide">🎬 처음이면 사용법 영상 먼저 보기 (4분 28초)</a>
     </form>
   );
 }
@@ -487,7 +487,7 @@ function Intro({ me, onStart, onOut }) {
       <header className="bar"><button className="plain" onClick={onOut}>← 다시 입력</button><b>{me.sid} {me.name}</b></header>
       <h1>2시간 자유 실습 안내</h1>
       <div className="intro-box">{INTRO_TEXT.map(t => <p key={t}>{t}</p>)}</div>
-      <a className="guide-link" href="/guide">🎬 사용법 영상 보기 (3분 51초)</a>
+      <a className="guide-link" href="/guide">🎬 사용법 영상 보기 (4분 28초)</a>
       <ol className="steps">
         <li><b>「실습 시작」을 누르면 시간이 재지기 시작해요.</b> 먼저 <b>「오늘 할 것」 3가지(생각 나누기·숭실대 찾기·1년 뒤 다짐)를 골라 「🧭 나만의 로드맵」</b>을 만들어요. 그 순서대로 하면 돼요.</li>
         <li><b>🎬 영상을 보고 소감을 남겨요.</b> (영상 3개)</li>

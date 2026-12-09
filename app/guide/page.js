@@ -1,4 +1,4 @@
-// 학생용 사용법 영상(3분 51초) — 앱 첫 화면·안내·미션 화면의 「사용법 영상」 단추가 여기로 온다
+// 학생용 사용법 영상(4분 28초) — 앱 첫 화면·안내·미션 화면의 「사용법 영상」 단추가 여기로 온다
 export const metadata = { title: '숭실 캠퍼스 실습 · 사용법 영상' };
 
 export default function Guide() {
@@ -6,7 +6,7 @@ export default function Guide() {
     <main className="page guide-page">
       <a className="plain" href="/">← 실습 앱으로</a>
       <h1>🎬 사용법 영상</h1>
-      <p className="muted">숭실 캠퍼스 실습 앱을 처음부터 끝까지 보여 드려요. (3분 51초 · 소리를 켜 주세요)</p>
+      <p className="muted">숭실 캠퍼스 실습 앱을 처음부터 끝까지 보여 드려요. (4분 28초 · 소리를 켜 주세요)</p>
       <video src="/guide.mp4" poster="/guide.jpg" controls playsInline preload="metadata" style={{ width: '100%', borderRadius: 14, background: '#000' }} />
       <div className="req-box">
         <h3>✅ 꼭 기억해요</h3>
