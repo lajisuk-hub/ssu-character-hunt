@@ -22,6 +22,7 @@ export default function Talk({ room, me, onBack, onPosted }) {
   const count = useRef(0);
   const [stay, setStay] = useState(0);
   const [guide, setGuide] = useState(true);   // 들어올 때마다 이용 방법 안내
+  const [leaving, setLeaving] = useState(false); // 나가기 전 확인·안내
 
   // 머문 시간: 들어온 시각을 기준으로 30초마다 기록(3D 쉼터와 같은 방식) — 모아 보기에서 사람별로 합산
   useEffect(() => {
@@ -104,11 +105,12 @@ export default function Talk({ room, me, onBack, onPosted }) {
   }
 
   const people = [...new Set(msgs.map(m => m.name))];
+  const mineCount = msgs.filter(m => m.sid === me.sid && m.name === me.name).length;
 
   return (
     <div className="talk">
       <header className="talk-head">
-        <div className="bar"><button className="plain" onClick={onBack}>← 나가기</button><b>{room.name}</b><button className="plain" onClick={() => setGuide(true)}>❔ 방법</button></div>
+        <div className="bar"><button className="exit-btn" onClick={() => setLeaving(true)}>🚪 나가기</button><b>{room.name}</b><button className="plain" onClick={() => setGuide(true)}>❔ 방법</button></div>
         <div className="topic"><span className="tag">발문</span><p>{room.topic}</p></div>
         <div className="talk-tools">
           <a className="link-btn" href={`${VILLAGE_URL}?ssu=1&room=${room.id}&sid=${encodeURIComponent(me.sid)}&name=${encodeURIComponent(me.name)}`} target="_blank" rel="noreferrer">🏡 3D 쉼터로 들어가기</a>
@@ -128,10 +130,26 @@ export default function Talk({ room, me, onBack, onPosted }) {
               <li>말로 하고 싶으면 <b>🎤</b>를 눌러 녹음해요(최대 3분). 사진은 <b>📷</b>로 올려요.</li>
               <li>다른 분의 글을 읽고 <b>이어서 답</b>해 주세요. 3초마다 새 글이 보여요.</li>
               <li><b>🏡 3D 쉼터로 들어가기</b>를 누르면 캐릭터로 걸어 다니며 이야기할 수 있어요. 거기서 쓴 글도 여기에 함께 보여요.</li>
-              <li>이 방에 <b>머문 시간</b>이 기록돼요. 나갈 땐 왼쪽 위 「← 나가기」.</li>
+              <li>이 방에 <b>머문 시간</b>이 기록돼요.</li>
+              <li><b>퇴장하려면</b> 왼쪽 위 <b>「🚪 나가기」</b>를 누르고 <b>「네, 나갈게요」</b>를 눌러요. 쓴 글과 머문 시간은 그대로 남고, 언제든 다시 들어올 수 있어요.</li>
             </ol>
             <p className="small">📌 {PRACTICE.wrapNotice}</p>
             <button className="big" onClick={() => setGuide(false)}>알겠어요, 들어갈게요</button>
+          </div>
+        </div>
+      )}
+
+      {leaving && (
+        <div className="alarm" role="dialog" aria-label="토론방 나가기" onClick={() => setLeaving(false)}>
+          <div className="alarm-card" onClick={e => e.stopPropagation()}>
+            <div className="big-emoji">🚪</div>
+            <h2>토론방에서 나갈까요?</h2>
+            <p>이 방에 <b>{stay}분</b> 머물렀어요.{mineCount ? ` 내가 남긴 글·녹음·사진 ${mineCount}개는 그대로 남아요.` : ''}</p>
+            {mineCount ? <p className="good">✅ 이 토론방 미션은 완료됐어요.</p>
+              : <p className="warn">아직 이 방에 글을 남기지 않았어요. 글 하나를 남겨야 미션이 완료돼요.</p>}
+            <p className="small">나간 뒤에도 「💬 토론」 탭이나 로드맵에서 언제든 다시 들어올 수 있어요.</p>
+            <button className="big" onClick={onBack}>네, 나갈게요</button>
+            <button className="btn-line" onClick={() => setLeaving(false)}>{mineCount ? '조금 더 있을게요' : '글 남기고 나갈게요'}</button>
           </div>
         </div>
       )}

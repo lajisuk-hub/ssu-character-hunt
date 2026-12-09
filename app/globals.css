@@ -461,3 +461,4 @@ table.people{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-n
 .talk-guide h2{text-align:center}
 .talk-guide ol{margin:6px 0;padding-left:20px;display:flex;flex-direction:column;gap:7px;font-size:15px;line-height:1.5}
 .tg-topic{margin:4px 0;background:#f2f8fd;border-radius:12px;padding:9px 12px;font-size:14.5px}
+.exit-btn{border:2px solid #e3a58a;background:#fff4ee;color:#9a3412;border-radius:99px;font-weight:800;padding:7px 13px;white-space:nowrap}
