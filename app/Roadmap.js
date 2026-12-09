@@ -13,9 +13,9 @@ export const CHAPTERS = [
 ];
 const WAYS = [
   { id: 'video', icon: '🎬', name: '영상 보고 의견 남기기', desc: '짧은 영상(3개 중 골라)을 보고 내 생각을 적어요.' },
-  { id: 'question', icon: '❓', name: '질문에 대한 생각 남기기', desc: '질문 8개 중 마음에 닿는 질문에 내 생각을 적어요.' },
+  { id: 'question', icon: '❓', name: '질문에 대한 생각 남기기', desc: '질문 7개 중 마음에 닿는 질문에 내 생각을 적어요.' },
   { id: 'pair', icon: '🎙', name: '짝과 토론하기', desc: '동료 한 명과 이야기 나누며 녹음하고 정리본을 올려요.' },
-  { id: 'room', icon: '👥', name: '여럿이 토론방', desc: '질문마다 있는 방에 들어가 여러 명이 글·녹음으로 이야기해요.' },
+  { id: 'room', icon: '👥', name: '여럿이 토론방', desc: '가상의 토론방이에요. 채팅으로 토론해요.' },
 ];
 const groupItems = gid => { const g = MISSION_GROUPS.find(x => x.id === gid); return g ? g.items.map(it => ({ ...it, group: g.id, groupName: g.name })) : []; };
 const chapterItems = ch => ch.groups.flatMap(groupItems);
@@ -145,14 +145,15 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
           <div className="q-how">
             <p><b>② 질문으로 어떻게 나눌까요?</b> (여러 개 골라도 돼요)</p>
             {choice(ways.includes('question'), () => pickWay('question'), '🙋 혼자 질문 고르고 답하기', '질문을 골라 100자 이상 답해요. 🎤 말로 하면 글자로 적혀요(음성 가능).')}
-            {choice(ways.includes('pair'), () => pickWay('pair'), '🎙 지인과 함께 토론하기', '동료 한 명과 이야기 나누며 녹음하고, 나눈 이야기를 정리해서 올려요.')}
-            {choice(ways.includes('room'), () => pickWay('room'), '👥 가상 토론방에서 토론해 보기', '질문마다 있는 토론방에 들어가 여러 명과 글·녹음으로 이야기해요.')}
+            {choice(ways.includes('pair'), () => pickWay('pair'), '🎙 지인과 함께 토론하기', '동료 한 명과 질문 하나로 이야기 나누며 녹음하고, 정리해서 올려요(1번만).')}
+            {choice(ways.includes('room'), () => pickWay('room'), '👥 가상 토론방에서 토론해 보기', '가상의 토론방입니다. 채팅으로 토론해요. 「💬 토론」(토론 쉼터)을 누르고 토론방에 입장해 주세요.')}
           </div>
         )}
         {ways.length > 0 && <p className="notice-box">③ 이제 무엇을 할지 고르세요. <b>여러 개 골라도 돼요.</b></p>}
         {WAYS.filter(w => ways.includes(w.id)).map(w => (
           <div key={w.id} className="rm-sub">
             <h3>{w.icon} {w.name}</h3>
+            {w.id === 'room' && <p className="room-note">💬 <b>가상의 토론방입니다.</b> 채팅으로 토론합니다. 방 2개 중 마음에 드는 방을 골라요.<br />👉 토론방에 들어갈 때는 아래 <b>「💬 토론」(토론 쉼터)을 누르고 토론방에 입장해 주세요.</b></p>}
             {pickList('think', groupItems(w.id))}
           </div>
         ))}

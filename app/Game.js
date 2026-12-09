@@ -362,6 +362,7 @@ export default function Game() {
           {tab === 'talk' && (
             <>
               <h2>💬 토론 쉼터</h2>
+              <p className="room-note">💬 <b>가상의 토론방입니다.</b> 채팅으로 토론합니다. 아래 방 2개 중 하나를 눌러 <b>토론방에 입장해 주세요.</b></p>
               <p className="muted">마음에 드는 질문의 방에 들어가 여러 명이 함께 이야기해요. 직접 만나도 되고, 각자 있는 곳에서 같은 방에 들어와도 돼요. 방 안에서 「🏡 3D 쉼터로 들어가기」를 누르면 캐릭터로 걸어 다니며 이야기할 수 있어요. 글·녹음·사진과 머문 시간이 모두 기록으로 남아요.</p>
               <p className="notice-box">📌 {PRACTICE.wrapNotice}</p>
               <ul className="list">

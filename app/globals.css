@@ -556,3 +556,4 @@ table.people{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-n
 .rm-home-go{font-size:26px;font-weight:900;color:var(--blue)}
 .rm-hometop{align-self:flex-start;border:2px solid var(--blue);background:#fff;color:var(--blue);border-radius:999px;padding:8px 14px;font-weight:800;font-size:15px;margin-bottom:6px}
 .back-plan{display:block;width:100%;margin:0 0 10px;border:2px solid var(--blue);background:#eef6ff;color:var(--blue);border-radius:13px;padding:10px;font-weight:800;font-size:16px}
+.room-note{margin:0 0 8px;padding:10px 12px;border-radius:12px;background:#f1ecff;border:2px solid #cfc2f2;font-size:15px}
