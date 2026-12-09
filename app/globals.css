@@ -536,3 +536,12 @@ table.people{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-n
 .cam-char .tap-me{position:absolute;left:50%;top:-14px;transform:translate(-50%,-100%);white-space:nowrap;background:#ff5a7a;color:#fff;font-weight:900;font-size:18px;padding:9px 15px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.3);animation:tapme 1s ease-in-out infinite}
 .cam-char .tap-me::after{content:'';position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);border:8px solid transparent;border-bottom:0;border-top-color:#ff5a7a}
 @keyframes tapme{0%,100%{transform:translate(-50%,-100%) scale(1)}50%{transform:translate(-50%,-100%) scale(1.1)}}
+.q-how{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;padding:12px;border-radius:14px;background:#fff8e6;border:2px solid #f2d48a}
+.q-how p{margin:0 0 2px}
+.solo-guide{display:flex;flex-direction:column;gap:7px;padding:12px;border-radius:14px;background:#eef6ff;border:2px solid #b9d6f2}
+.solo-guide span{font-size:14px;color:var(--sub)}
+.solo-guide .count{font-weight:800;color:#b5471f}
+.solo-guide .count.ok{color:#1f8a4c}
+.speak-btn{border:0;border-radius:13px;padding:13px;font-size:17px;font-weight:800;background:#2a6fb0;color:#fff}
+.speak-btn.on{background:#d9345a;animation:pulse 1.2s infinite}
+.speak-msg{font-size:13px !important;color:#7a3d00 !important}

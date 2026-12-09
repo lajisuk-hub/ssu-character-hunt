@@ -751,9 +751,10 @@ function Task({ item, me, onDone, onBack }) {
   const yt = youtubeId(item.youtube);
   const t = item.type;
   const needPhoto = t === 'find' || t === 'gallery';
+  const minLen = item.group === 'question' ? 100 : 5;   // 혼자 의견은 100자 이상(원장님 12-09)
   const ready = t === 'gallery' ? !!file && title.trim().length >= 2
     : t === 'pair' ? !!pq && !!voice && text.trim().length >= 10
-    : text.trim().length >= 5 && (!needPhoto || file);
+    : text.trim().length >= minLen && (!needPhoto || file);
 
   async function submit() {
     if (busy || !ready) return;
@@ -823,8 +824,16 @@ function Task({ item, me, onDone, onBack }) {
         </>
       )}
 
+      {item.group === 'question' && (
+        <div className="solo-guide">
+          <b>🙋 혼자 의견 남기기 · {minLen}자 이상</b>
+          <span>직접 적거나, 「🎤 말로 하기」를 누르고 말하면 글자로 적혀요. 적힌 글은 고칠 수 있어요.</span>
+          <SpeakButton onText={add => setText(v => (v ? v.replace(/\s*$/, ' ') : '') + add)} />
+          <span className={`count ${text.trim().length >= minLen ? 'ok' : ''}`}>지금 {text.trim().length}자 / {minLen}자{text.trim().length >= minLen ? ' ✓' : ''}</span>
+        </div>
+      )}
       {t !== 'gallery' && (
-        <textarea rows={t === 'pair' ? 8 : 6} value={text} onChange={e => setText(e.target.value)} maxLength={t === 'pledge' ? 300 : 3000}
+        <textarea rows={item.group === 'question' ? 8 : t === 'pair' ? 8 : 6} value={text} onChange={e => setText(e.target.value)} maxLength={t === 'pledge' ? 300 : 3000}
           placeholder={t === 'pair' ? '누가 어떤 생각을 나눴는지, 함께 얻은 결론이나 새로 알게 된 것을 적어 주세요' : t === 'pledge' ? '예: 1년 뒤의 나는 아이 한 명 한 명의 이야기를 더 오래 들어 주는 교사가 되어 있을 거예요' : '여기에 적어 주세요'} />
       )}
       {t === 'pledge' && (
@@ -857,5 +866,31 @@ function Task({ item, me, onDone, onBack }) {
       <button className="big" disabled={busy || !ready} onClick={submit}>{busy ? '올리고 있어요…' : t === 'pledge' ? '✈️ 다짐 날리기' : '미션 완료'}</button>
       <button className="back-big" onClick={onBack}>← 미션 목록으로 돌아가기</button>
     </div>
+  );
+}
+
+// 말로 하면 글자로 적어 주는 단추(휴대폰 브라우저 음성 인식, 한국어). 못 쓰는 기기는 키보드 마이크를 안내한다.
+function SpeakButton({ onText }) {
+  const rec = useRef(null);
+  const [on, setOn] = useState(false);
+  const [msg, setMsg] = useState('');
+  const keep = useRef(onText); keep.current = onText;
+  useEffect(() => () => { try { rec.current?.stop(); } catch { /* 무시 */ } }, []);
+  const start = () => {
+    const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+    if (!SR) { setMsg('이 휴대폰 브라우저에서는 바로 받아쓰기가 안 돼요. 키보드의 🎤 마이크 단추를 눌러 말해 주세요.'); return; }
+    const r = new SR();
+    r.lang = 'ko-KR'; r.continuous = true; r.interimResults = false;
+    r.onresult = e => { let t = ''; for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) t += e.results[i][0].transcript; if (t.trim()) keep.current(t.trim()); };
+    r.onerror = e => { setMsg(e.error === 'not-allowed' ? '마이크 사용을 허용해 주세요(주소창 옆 자물쇠 → 마이크 허용).' : '잘 안 들렸어요. 다시 눌러 말해 주세요.'); setOn(false); };
+    r.onend = () => setOn(false);
+    try { r.start(); rec.current = r; setOn(true); setMsg('듣고 있어요… 다 말하면 「멈추기」를 눌러 주세요.'); } catch { setMsg('다시 눌러 주세요.'); }
+  };
+  const stop = () => { try { rec.current?.stop(); } catch { /* 무시 */ } setOn(false); setMsg(''); };
+  return (
+    <>
+      <button type="button" className={`speak-btn ${on ? 'on' : ''}`} onClick={on ? stop : start}>{on ? '⏹ 멈추기' : '🎤 말로 하기'}</button>
+      {msg && <span className="speak-msg">{msg}</span>}
+    </>
   );
 }

@@ -42,6 +42,7 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
   const [draft, setDraft] = useState(() => { const p = picksOf(me); if (!p.campus.includes(MUST_PLACE)) p.campus = [MUST_PLACE, ...p.campus]; return p; });
   const init = picksOf(me).think.map(id => byId(id).group);
   const [ways, setWays] = useState(() => [...new Set(init)]);
+  const [qSolo, setQSolo] = useState(() => init.includes('question'));   // 질문: 혼자 답하기를 골랐는지
   const done = me.done || {};
 
   const toggle = (ch, id) => (ch === 'campus' && id === MUST_PLACE) ? null : setDraft(d => ({ ...d, [ch]: d[ch].includes(id) ? (done[id] ? d[ch] : d[ch].filter(x => x !== id)) : [...d[ch], id] }));
@@ -98,7 +99,24 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
         {WAYS.filter(w => ways.includes(w.id)).map(w => (
           <div key={w.id} className="rm-sub">
             <h3>{w.icon} {w.name}</h3>
-            {pickList('think', groupItems(w.id))}
+            {w.id === 'question' && (
+              <div className="q-how">
+                <p><b>어떻게 생각을 나눌까요?</b> (여러 개 골라도 돼요)</p>
+                <button className={`rm-choice ${qSolo ? 'on' : ''}`} onClick={() => setQSolo(v => !v)}>
+                  <b><span className="rm-check">{qSolo ? '☑' : '☐'}</span> 🙋 혼자 질문에 답하기</b>
+                  <small>질문을 골라 내 생각을 <b>100자 이상</b> 남겨요. 「🎤 말로 하기」로 말하면 글자로 적혀요.</small>
+                </button>
+                <button className={`rm-choice ${ways.includes('pair') ? 'on' : ''}`} onClick={() => toggleWay('pair')}>
+                  <b><span className="rm-check">{ways.includes('pair') ? '☑' : '☐'}</span> 🎙 지인과 이야기하며 음성 녹음</b>
+                  <small>동료 한 명과 질문으로 이야기 나누고 녹음해요. (아래 「짝과 토론하기」에서 골라요)</small>
+                </button>
+                <button className={`rm-choice ${ways.includes('room') ? 'on' : ''}`} onClick={() => toggleWay('room')}>
+                  <b><span className="rm-check">{ways.includes('room') ? '☑' : '☐'}</span> 👥 토론방에서 여럿이 토론</b>
+                  <small>질문마다 있는 토론방에 들어가 여러 명과 이야기해요. (아래 「여럿이 토론방」에서 골라요)</small>
+                </button>
+              </div>
+            )}
+            {(w.id !== 'question' || qSolo) && pickList('think', groupItems(w.id))}
           </div>
         ))}
         {nextBtn(draft.think.length > 0)}
