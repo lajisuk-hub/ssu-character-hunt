@@ -318,7 +318,11 @@ export default function Game() {
                       return (
                         <li key={it.id} className={done[it.id] ? 'got' : ''}>
                           <div><b>{it.title}</b>{it.kw && <em className="kw">🔑 {it.kw}</em>}<small>{it.type === 'place' ? it.q : it.q.slice(0, 46) + (it.q.length > 46 ? '…' : '')}</small></div>
-                          {done[it.id] ? <span className="tag">완료</span>
+                          {done[it.id] ? (it.type === 'pledge'
+                            ? <span className="pledge-done"><span className="tag">완료</span>
+                                <button className="mini" onClick={() => update(p => ({ ...p, done: { ...(p.done || {}), d1: { ...(p.done?.d1 || {}), hideName: !p.done?.d1?.hideName } } }))}>
+                                  {done.d1?.hideName ? '🙂 이름 보이기' : '🙈 이름 숨기기'}</button></span>
+                            : <span className="tag">완료</span>)
                             : it.type === 'place'
                               ? <button onClick={() => { setFocusId(it.id); setTab('map'); }}>지도에서 찾기</button>
                               : it.type === 'room'
@@ -726,6 +730,7 @@ const PAIR_QUESTIONS = [
 ];
 function Task({ item, me, onDone, onBack }) {
   const [text, setText] = useState('');
+  const [hideName, setHideName] = useState(false);   // 다짐: 비행기에 이름 숨기기
   const [title, setTitle] = useState('');
   const [partner, setPartner] = useState('');
   const [pq, setPq] = useState('');
@@ -753,7 +758,7 @@ function Task({ item, me, onDone, onBack }) {
         const url = await uploadBlob(me.sid, me.name, `pair-${item.id}`, voice, ext);
         onDone({ type: 'pair', question: pq, partner: partner.trim(), voice: url, answer: text.trim() });
       } else if (t === 'pledge') {
-        onDone({ type: 'pledge', answer: text.trim(), drawing: null }); // 그림 없이 글만 — 비행기가 날아다님(원장님 12-08)
+        onDone({ type: 'pledge', answer: text.trim(), drawing: null, hideName }); // 그림 없이 글만 — 비행기가 날아다님(원장님 12-08)
       } else if (t === 'gallery') {
         onDone({ type: 'gallery', title: title.trim(), answer: text.trim(), photo });
       } else onDone({ type: t, answer: text.trim(), photo });
@@ -815,7 +820,13 @@ function Task({ item, me, onDone, onBack }) {
       )}
       {t === 'pledge' && (
         <>
-          <p className="pledge-name">✍️ 이름은 따로 적지 않아도 돼요. 비행기에는 <b>{me.name}</b> 님 이름이 함께 붙어요. (학번은 보이지 않아요)</p>
+          <label className="hide-name">
+            <input type="checkbox" checked={hideName} onChange={e => setHideName(e.target.checked)} />
+            <span><b>🙈 이름 숨기기</b><small>체크하면 비행기에 이름 대신 「익명의 선생님」으로 보여요.</small></span>
+          </label>
+          <p className="pledge-name">{hideName
+            ? <>✍️ 이름 없이 <b>「익명의 선생님」</b>으로 날아가요. (학번도 보이지 않아요)</>
+            : <>✍️ 이름은 따로 적지 않아도 돼요. 비행기에는 <b>{me.name}</b> 님 이름이 함께 붙어요. (학번은 보이지 않아요)</>}</p>
           <p className="small">✈️ 「다짐 날리기」를 누르면 <a href="https://ssu-village.vercel.app/#pledge" target="_blank" rel="noreferrer">숭실 캠퍼스 하늘</a>을 종이비행기로 날아다녀요. 적으면 이루어집니다 ✨</p>
         </>
       )}
