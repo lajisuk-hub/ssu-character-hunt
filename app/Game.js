@@ -7,7 +7,7 @@ import MapView from './MapView';
 import Certificate from './Certificate';
 import Talk from './Talk';
 import Plan from './Plan';
-import Roadmap, { roadmapCampus } from './Roadmap';
+import Roadmap, { roadmapCampus, NextSteps } from './Roadmap';
 import BackCheck from './BackCheck';
 
 export const KEY = 'ssu-practice-player';
@@ -211,6 +211,13 @@ export default function Game() {
       onReturned={at => update(p => ({ ...p, returnedAt: p.returnedAt || at }))} onCert={() => setScreen('cert')} />;
   }
   if (screen === 'cert') return <Certificate me={me} onName={n => update(p => ({ ...p, certName: n }))} onBack={() => setScreen('main')} />;
+  // 로드맵 항목으로 바로 가기(로드맵·「다음 일정」 공통)
+  function goItem(it) {
+    if (it.group === 'campus') { setFocusId(it.id); setScreen('main'); setTab('map'); return; }
+    retTab.current = 'plan';
+    if (it.type === 'room') { setRoom(it.talk); setScreen('talk'); }
+    else { setTask(ALL_MISSIONS.find(m => m.id === it.id)); setScreen('task'); }
+  }
   if (screen === 'caught') {
     return (
       <div className="page center">
@@ -218,7 +225,8 @@ export default function Game() {
         <h1>{caught.char.name}를 찾았어요!</h1>
         <p className="muted">{caught.name} 미션 완료 · {count}/{PLACES.length}</p>
         {notice && <p className="warn">{notice}</p>}
-        <button className="big" onClick={() => setScreen('main')}>계속하기</button>
+        <NextSteps me={me} onGo={goItem} onRoadmap={() => { setScreen('main'); setTab('plan'); }} />
+        <button className="link" onClick={() => setScreen('main')}>지도로 돌아가기</button>
       </div>
     );
   }
@@ -321,12 +329,7 @@ export default function Game() {
             <>
               <Roadmap me={me}
                 onSave={rm => update(p => ({ ...p, roadmap: rm, roadmapAt: Date.now() }))}
-                onGo={it => {
-                  if (it.group === 'campus') { setFocusId(it.id); setTab('map'); return; }
-                  retTab.current = 'plan';
-                  if (it.type === 'room') { setRoom(it.talk); setScreen('talk'); }
-                  else { setTask(ALL_MISSIONS.find(m => m.id === it.id)); setScreen('task'); }
-                }}
+                onGo={goItem}
                 onBack={() => setScreen('back')} onMissions={() => setTab('mission')} />
               <details className="install">
                 <summary>⏰ (선택) 시간표도 짜 보기</summary>

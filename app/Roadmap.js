@@ -240,3 +240,40 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
     </section>
   );
 }
+
+// 미션을 하나 끝낸 뒤 「다음 일정」을 바로 보여 준다
+export function NextSteps({ me, onGo, onRoadmap }) {
+  const done = me.done || {};
+  if (!me.roadmap?.confirmed) {
+    return (
+      <div className="next-steps">
+        <b>🧭 다음엔 무엇을 할까요?</b>
+        <p className="small">「나만의 로드맵」을 만들면 다음 일정을 차례로 안내해 드려요.</p>
+        <button className="big" onClick={onRoadmap}>🧭 나만의 로드맵 만들기</button>
+      </div>
+    );
+  }
+  const picks = picksOf(me);
+  const chOk = ch => picks[ch.id].some(id => done[id]);
+  // 아직 필수가 안 끝난 챕터의 항목 먼저, 그다음 나머지 고른 항목
+  const order = [...CHAPTERS.filter(ch => !chOk(ch)), ...CHAPTERS.filter(chOk)];
+  const todo = order.flatMap(ch => picks[ch.id].filter(id => !done[id]).map(id => ({ ch, it: byId(id), must: !chOk(ch) })));
+  const left = CHAPTERS.filter(ch => !chOk(ch));
+  return (
+    <div className="next-steps">
+      <b>🧭 {me.name} 님의 다음 일정</b>
+      {left.length ? <p className="small">필수 챕터 {4 - left.length}/4 완료 · 남은 챕터: {left.map(ch => `${ch.icon} ${ch.name}`).join(', ')}</p>
+        : <p className="small">🎉 필수 챕터 4개를 모두 끝냈어요! {PRACTICE.endClock}까지 {PRACTICE.returnGuide}로 돌아와 QR을 찍어 주세요.</p>}
+      <ol>
+        {todo.slice(0, 3).map(({ ch, it, must }, i) => (
+          <li key={it.id} className={i === 0 ? 'now' : ''}>
+            <div><small>챕터 {ch.no} · {ch.name}{must ? ' · 필수' : ''}</small><b>{itemLabel(it)}</b></div>
+            <button onClick={() => onGo(it)}>{i === 0 ? '바로 가기 ›' : '가기'}</button>
+          </li>
+        ))}
+      </ol>
+      {!todo.length && left.length > 0 && <p className="small">남은 챕터에서 할 것을 로드맵에서 골라 주세요.</p>}
+      <button className="btn-line" onClick={onRoadmap}>🧭 내 로드맵 전체 보기</button>
+    </div>
+  );
+}

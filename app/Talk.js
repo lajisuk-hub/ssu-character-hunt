@@ -21,6 +21,7 @@ export default function Talk({ room, me, onBack, onPosted }) {
   const endRef = useRef(null);
   const count = useRef(0);
   const [stay, setStay] = useState(0);
+  const [guide, setGuide] = useState(true);   // 들어올 때마다 이용 방법 안내
 
   // 머문 시간: 들어온 시각을 기준으로 30초마다 기록(3D 쉼터와 같은 방식) — 모아 보기에서 사람별로 합산
   useEffect(() => {
@@ -107,14 +108,33 @@ export default function Talk({ room, me, onBack, onPosted }) {
   return (
     <div className="talk">
       <header className="talk-head">
-        <div className="bar"><button className="plain" onClick={onBack}>← 나가기</button><b>{room.name}</b><span className="small">{people.length}명</span></div>
+        <div className="bar"><button className="plain" onClick={onBack}>← 나가기</button><b>{room.name}</b><button className="plain" onClick={() => setGuide(true)}>❔ 방법</button></div>
         <div className="topic"><span className="tag">발문</span><p>{room.topic}</p></div>
         <div className="talk-tools">
           <a className="link-btn" href={`${VILLAGE_URL}?ssu=1&room=${room.id}&sid=${encodeURIComponent(me.sid)}&name=${encodeURIComponent(me.name)}`} target="_blank" rel="noreferrer">🏡 3D 쉼터로 들어가기</a>
-          <span className="small">⏱ 이 방에 머문 시간 {stay}분</span>
+          <span className="small">👥 {people.length}명 · ⏱ 머문 시간 {stay}분</span>
         </div>
         <p className="small">📌 {PRACTICE.wrapNotice} 서로의 생각에 이어서 답해 주세요. 3D 쉼터에서 쓴 글도 여기에 함께 보여요.</p>
       </header>
+
+      {guide && (
+        <div className="alarm" role="dialog" aria-label="토론 쉼터 이용 방법" onClick={() => setGuide(false)}>
+          <div className="alarm-card talk-guide" onClick={e => e.stopPropagation()}>
+            <h2>💬 토론 쉼터 이용 방법</h2>
+            <p className="tg-topic"><b>{room.name}</b><br />{room.topic}</p>
+            <ol>
+              <li><b>위의 질문(발문)</b>을 읽고 떠오르는 생각을 나눠요.</li>
+              <li>맨 아래 칸에 <b>글을 적고 「보내기」</b>를 눌러요. <b>글 하나만 남겨도 미션 완료</b>예요.</li>
+              <li>말로 하고 싶으면 <b>🎤</b>를 눌러 녹음해요(최대 3분). 사진은 <b>📷</b>로 올려요.</li>
+              <li>다른 분의 글을 읽고 <b>이어서 답</b>해 주세요. 3초마다 새 글이 보여요.</li>
+              <li><b>🏡 3D 쉼터로 들어가기</b>를 누르면 캐릭터로 걸어 다니며 이야기할 수 있어요. 거기서 쓴 글도 여기에 함께 보여요.</li>
+              <li>이 방에 <b>머문 시간</b>이 기록돼요. 나갈 땐 왼쪽 위 「← 나가기」.</li>
+            </ol>
+            <p className="small">📌 {PRACTICE.wrapNotice}</p>
+            <button className="big" onClick={() => setGuide(false)}>알겠어요, 들어갈게요</button>
+          </div>
+        </div>
+      )}
 
       <ul className="msgs">
         {msgs.length === 0 && <li className="small center-text">아직 아무도 이야기하지 않았어요. 첫 생각을 남겨 주세요!</li>}
