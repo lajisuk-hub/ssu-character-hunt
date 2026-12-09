@@ -445,3 +445,6 @@ table.people{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-n
 .rm-item{display:flex;flex-direction:column;gap:2px;padding:6px 0;border-top:1px dashed #e3e8ee}
 .rm-item:first-of-type{border-top:0}
 .rm-item.did b{color:var(--good)}
+.cam-found{position:absolute;z-index:4;left:14px;right:14px;bottom:calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;animation:appear .5s ease-out}
+.cam-found p{margin:0;text-align:center;background:rgba(20,28,36,.75);color:#fff;border-radius:12px;padding:9px 12px;font-size:15.5px;font-weight:700}
+.cam-found .big{font-size:19px;padding:18px;box-shadow:0 8px 20px rgba(0,0,0,.3)}

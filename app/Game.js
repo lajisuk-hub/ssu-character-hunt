@@ -600,9 +600,15 @@ function CameraHunt({ place, onCatch, onBack }) {
       <video ref={video} playsInline muted autoPlay />
       <div className="cam-top">
         <button onClick={onBack}>← 지도</button>
-        <span>{show ? `${place.char.name}를 눌러 주세요!` : `${place.name} 주변을 살펴보는 중…`}</span>
+        <span>{show ? `🎉 ${place.char.name}를 찾았어요!` : `${place.name} 주변을 살펴보는 중…`}</span>
       </div>
-      {mode === 'nocam' && <p className="cam-note">카메라를 쓸 수 없어서 그림으로 보여 드려요.</p>}
+      {mode === 'nocam' && !show && <p className="cam-note">카메라를 쓸 수 없어서 그림으로 보여 드려요.</p>}
+      {show && (
+        <div className="cam-found">
+          <p>캐릭터가 나타났어요! 아래 단추를 눌러 주세요 👇</p>
+          <button className="big pulse" onClick={onCatch}>🎉 찾으셨어요! 여기를 클릭하세요</button>
+        </div>
+      )}
       {show && (
         <button className="cam-char" style={{ left: `${spot.left}%`, top: `${spot.top}%` }} onClick={onCatch} aria-label={`${place.char.name} 누르기`}>
           <img src={place.char.img} alt={place.char.name} />
