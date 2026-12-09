@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { loadPlayers } from '../../lib/store';
 
 // 「우리들의 사진 전시회」 — 「마음에 드는 공간」(g1~g3)과 「최고의 한 컷」 사진이 올라오는 대로 자동으로 걸린다.
-// 미술관처럼: 금빛 액자 한 점씩 크게, 옆으로 밀어(또는 ◀ ▶) 넘겨 본다. 「모아 보기」로 한눈에.
+// 미술관처럼: 금빛 액자를 옆으로 나란히 걸고, 밀어서 가운데 온 작품이 크게 보인다(커버플로). 「모아 보기」로 한눈에.
 const KEYS = ['g1', 'g2', 'g3', 'bestshot'];
 
 function Art({ it, big }) {
@@ -89,7 +89,7 @@ export default function Gallery() {
         <p className="sub">캠퍼스에서 마음에 든 공간에 제목을 붙였어요 · 작품 {items.length}점</p>
         {items.length > 0 && (
           <div className="museum-tools">
-            <button className={!grid ? 'on' : ''} onClick={() => { setGrid(false); setTimeout(() => go(idxRef.current), 50); }}>🖼 한 점씩 크게</button>
+            <button className={!grid ? 'on' : ''} onClick={() => { setGrid(false); setTimeout(() => go(idxRef.current), 50); }}>🖼 넘겨 보기</button>
             <button className={grid ? 'on' : ''} onClick={() => { setGrid(true); setPlay(false); }}>▦ 모아 보기</button>
             {!grid && <button onClick={() => setPlay(p => !p)}>{play ? '⏸ 멈추기' : '▶ 자동 넘기기'}</button>}
             <button onClick={full}>⛶ 전체 화면</button>
@@ -103,7 +103,7 @@ export default function Gallery() {
         <section className="hall">
           <div className="track" ref={track} onScroll={onScroll} onPointerDown={() => setPlay(false)}>
             {items.map((it, i) => (
-              <div key={it.id} className={`slot${i === idx ? ' on' : ''}`} onClick={() => i !== idx && go(i)}>
+              <div key={it.id} className={`slot${i === idx ? ' on' : Math.abs(i - idx) === 1 ? ' near' : ''}`} onClick={() => i !== idx && go(i)}>
                 <Art it={it} big />
               </div>
             ))}

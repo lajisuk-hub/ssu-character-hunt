@@ -471,3 +471,16 @@ table.people{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-n
 .finish-guide li{background:#fff;border:1px solid #cfe8da;border-radius:12px;padding:9px 12px;display:flex;flex-direction:column;gap:2px;font-size:15px;line-height:1.5}
 .finish-guide li>b{font-size:13.5px;color:var(--good)}
 .alarm-card:has(.finish-guide){max-height:90dvh;overflow:auto}
+/* 사진 전시회: 옆으로 나란히 + 가운데 온 작품만 크게(2026-12-09) */
+.track{--sw:38vw;gap:0;padding:26px calc((100vw - var(--sw)) / 2) 16px;align-items:center}
+.slot{width:var(--sw);max-width:none;opacity:.38;transform:scale(.62);filter:saturate(.55) brightness(.7);transition:opacity .4s,transform .4s,filter .4s;z-index:1}
+.slot.near{opacity:.75;transform:scale(.78);filter:saturate(.8) brightness(.85);z-index:2}
+.slot.on{opacity:1;transform:scale(1);filter:none;z-index:3}
+.slot .art{width:100%}
+.art-big .art-mat img{max-width:100%;max-height:min(50vh,560px);margin:0 auto}
+.slot .plaque{max-width:100%}
+.slot:not(.on) .plaque em{display:none}
+@media (max-width:640px){.track{--sw:64vw;padding:20px calc((100vw - var(--sw)) / 2) 12px;gap:0}.art-big .art-mat img{max-width:100%;max-height:42vh}.slot .art-frame{padding:9px}.slot .art-mat{padding:9px}}
+.slot{margin:0 calc(var(--sw) * -0.1)}
+@media (max-width:640px){.slot{margin:0 calc(var(--sw) * -0.13)}}
+.hall .nav{z-index:10}
