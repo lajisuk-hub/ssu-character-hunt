@@ -504,7 +504,7 @@ function Intro({ me, onStart, onOut }) {
         </ol>
         <p className="small">이 두 가지면 미션을 다 못 해도 인정돼요. 아래 4가지 미션은 꼭 해 보시길 권해요.</p>
         <ul className="small">
-          <li>생각 나누기 1개 · 숭실대 찾기 1곳 · 사진 전시회 1장 · 1년 뒤 나의 다짐</li>
+          <li>생각 나누기 1개 · 숭실대 찾기 「최고의 한 컷」 · 사진 전시회 1장 · 1년 뒤 나의 다짐</li>
         </ul>
       </div>
       <p className="notice-box">📌 {PRACTICE.wrapNotice}</p>
@@ -641,6 +641,7 @@ function CameraHunt({ place, onCatch, onBack }) {
       )}
       {show && (
         <button className="cam-char" style={{ left: `${spot.left}%`, top: `${spot.top}%` }} onClick={onCatch} aria-label={`${place.char.name} 누르기`}>
+          <span className="tap-me">저를 눌러요! 👆</span>
           <img src={place.char.img} alt={place.char.name} />
         </button>
       )}

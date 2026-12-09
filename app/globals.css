@@ -532,3 +532,7 @@ table.people{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-n
 .mini-plane{width:22px;height:16px;object-fit:contain;vertical-align:-3px}
 
 .map-top .relog{font-size:12px;padding:6px 9px;opacity:.85}
+
+.cam-char .tap-me{position:absolute;left:50%;top:-14px;transform:translate(-50%,-100%);white-space:nowrap;background:#ff5a7a;color:#fff;font-weight:900;font-size:18px;padding:9px 15px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.3);animation:tapme 1s ease-in-out infinite}
+.cam-char .tap-me::after{content:'';position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);border:8px solid transparent;border-bottom:0;border-top-color:#ff5a7a}
+@keyframes tapme{0%,100%{transform:translate(-50%,-100%) scale(1)}50%{transform:translate(-50%,-100%) scale(1.1)}}

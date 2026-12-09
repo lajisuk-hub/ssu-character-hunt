@@ -23,6 +23,7 @@ const ALL = CHAPTERS.flatMap(chapterItems);
 const byId = id => ALL.find(it => it.id === id);
 const asList = v => (Array.isArray(v) ? v : v ? [v] : []);
 const itemLabel = it => (it.group === 'campus' ? `🏫 ${it.title}` : `${it.groupName.split(' ')[0]} ${it.title}${it.kw ? ` · ${it.kw}` : ''}`);
+const MUST_PLACE = 'bestshot';   // 사진 찍는 곳은 필수(원장님 12-09)
 export const roadmapCampus = me => asList(me?.roadmap?.campus)[0] || null;
 
 // 저장된 로드맵(+이미 한 미션)을 챕터별 목록으로
@@ -38,12 +39,12 @@ function picksOf(me) {
 export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
   const saved = me.roadmap || {};
   const [step, setStep] = useState(saved.confirmed ? 'path' : 0);   // 0~3 챕터, 'confirm', 'path'
-  const [draft, setDraft] = useState(() => picksOf(me));
+  const [draft, setDraft] = useState(() => { const p = picksOf(me); if (!p.campus.includes(MUST_PLACE)) p.campus = [MUST_PLACE, ...p.campus]; return p; });
   const init = picksOf(me).think.map(id => byId(id).group);
   const [ways, setWays] = useState(() => [...new Set(init)]);
   const done = me.done || {};
 
-  const toggle = (ch, id) => setDraft(d => ({ ...d, [ch]: d[ch].includes(id) ? (done[id] ? d[ch] : d[ch].filter(x => x !== id)) : [...d[ch], id] }));
+  const toggle = (ch, id) => (ch === 'campus' && id === MUST_PLACE) ? null : setDraft(d => ({ ...d, [ch]: d[ch].includes(id) ? (done[id] ? d[ch] : d[ch].filter(x => x !== id)) : [...d[ch], id] }));
   const toggleWay = w => {
     setWays(ws => ws.includes(w) ? ws.filter(x => x !== w) : [...ws, w]);
     // 방법을 빼면 그 방법의 항목도 뺀다(이미 한 것은 남김)
@@ -67,7 +68,7 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
         const on = draft[ch].includes(it.id);
         return (
           <button key={it.id} className={`rm-choice ${on ? 'on' : ''}`} onClick={() => toggle(ch, it.id)}>
-            <b><span className="rm-check">{on ? '☑' : '☐'}</span> {it.title}{it.kw ? ` · ${it.kw}` : ''}{done[it.id] ? ' (이미 했어요)' : ''}</b>
+            <b><span className="rm-check">{on ? '☑' : '☐'}</span> {it.title}{ch === 'campus' && it.id === MUST_PLACE ? ' ⭐ 필수' : ''}{it.kw ? ` · ${it.kw}` : ''}{done[it.id] ? ' (이미 했어요)' : ''}</b>
             <small>{it.q}</small>
           </button>
         );
@@ -116,11 +117,12 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
         <div className="rm-explain">
           <p>캠퍼스 곳곳 <b>4곳</b>에 우리아이들 캐릭터가 숨어 있어요. 그곳에 가면 지도에서 <b>「📷 캐릭터 찾기」</b> 단추가 나타나고, 캐릭터를 찾으면 그 장소의 미션(글쓰기·사진)을 해요.</p>
           <p>📍 건물 안까지 안 들어가도 <b>근처에만 가면</b> 열려요. 위치가 안 잡히면 「위치가 안 잡혀요」 → 그곳 상징물 사진으로 인증해요.</p>
-          <p>✅ <b>4곳 중 1곳만 가도 필수 완료</b>예요. 더 가고 싶으면 여러 곳 골라도 돼요.</p>
+          <p>⭐ 사진 찍는 곳 <b>「최고의 한 컷」은 필수</b>예요(이미 골라 두었어요). 다른 곳도 가고 싶으면 더 골라도 돼요.</p>
+          <p>🙋 캐릭터가 나타나면 <b>「저를 눌러요!」</b> 말풍선이 떠요. 캐릭터를 누르면 찾기 완료!</p>
         </div>
         <p className="notice-box">👇 갈 곳을 눌러 고르세요.</p>
         {pickList('campus', groupItems('campus'))}
-        {nextBtn(draft.campus.length > 0)}
+        {nextBtn(true)}
       </section>
     );
   }
