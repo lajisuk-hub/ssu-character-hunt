@@ -43,6 +43,11 @@ export default function Game() {
   const backTo = d => { setScreen('main'); setTab(retTab.current || d); retTab.current = null; };
 
   useEffect(() => {
+    // 주소에 ?reset=1 이 있으면 이 휴대폰에 기억된 학번·이름을 지우고 첫 화면부터(서버 기록은 그대로, 12-09)
+    if (new URLSearchParams(location.search).has('reset')) {
+      try { Object.keys(localStorage).filter(k => k === KEY || k.startsWith('ssu-finish-')).forEach(k => localStorage.removeItem(k)); } catch { /* 무시 */ }
+      history.replaceState(null, '', location.pathname);
+    }
     const s = readLocal();
     if (s?.sid && s?.name) {
       meRef.current = s; setMe(s);
@@ -266,6 +271,7 @@ export default function Game() {
           <MapView pos={pos} done={done} onTalk={id => { setRoom(talkById(id)); setScreen('talk'); }} />
           <div className="map-top">
             <b>{me.name} 님 · {mins}분</b>
+            <button className="relog" onClick={() => { if (confirm('다른 학번·이름으로 처음부터 들어갈까요?\n(지금까지 한 기록은 서버에 그대로 남아, 같은 학번·이름으로 다시 들어오면 이어져요)')) location.href = '/?reset=1'; }}>↩ 다시 들어가기</button>
             <button onClick={() => setTab('dex')}>📖 {count}/{PLACES.length}</button>
           </div>
           <div className="map-card">
