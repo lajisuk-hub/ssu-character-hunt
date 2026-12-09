@@ -202,7 +202,7 @@ export default function Game() {
   const returned = !!me.returnedAt;
   const reqs = requiredStatus(done);
   const reqOk = requiredOk(done);
-  const passed = returned && mins >= goal && reqOk;
+  const passed = returned && mins >= goal;   // 시간만 채우면 인정(미션은 다 못 해도 됨, 12-09)
 
   if (screen === 'camera') return <CameraHunt place={place} onCatch={() => setScreen('mission')} onBack={() => setScreen('main')} />;
   if (screen === 'mission') return <Mission place={place} me={me} manual={manual} onDone={rec => finishMission(place, rec)} onBack={() => setScreen('main')} />;
@@ -489,16 +489,15 @@ function Intro({ me, onStart, onOut }) {
         <li><b>{PRACTICE.warnClock}에 「30분 남았어요」 알림</b>이 와요. <b>{PRACTICE.endClock}까지 {PRACTICE.returnGuide}</b>로 돌아와 QR을 찍으면 <b>실습 인정 패스 증명서</b>가 나와요.</li>
       </ol>
       <div className="req-box">
-        <h3>✅ 패스 증명서를 받으려면 (필수)</h3>
+        <h3>✅ 패스 증명서를 받으려면</h3>
         <ol>
           <li>실습 시간 <b>{passMinutes()}분 이상</b> (2시간의 80%)</li>
-          <li><b>생각 나누기 1개</b> — 영상·질문을 보고 혼자 생각 적기 / 짝 토론 / 여럿이 토론방 중 1개</li>
-          <li><b>숭실대 찾기 1곳</b> (캐릭터 4곳 중 1곳만)</li>
-          <li><b>사진 전시회 1장</b></li>
-          <li><b>1년 뒤 나의 다짐</b></li>
           <li>끝나면 교실에서 <b>QR 찍기</b></li>
         </ol>
-        <p className="small">나머지 미션은 자유롭게 골라서 해요.</p>
+        <p className="small">이 두 가지면 미션을 다 못 해도 인정돼요. 아래 4가지 미션은 꼭 해 보시길 권해요.</p>
+        <ul className="small">
+          <li>생각 나누기 1개 · 숭실대 찾기 1곳 · 사진 전시회 1장 · 1년 뒤 나의 다짐</li>
+        </ul>
       </div>
       <p className="notice-box">📌 {PRACTICE.wrapNotice}</p>
       <details className="install">
@@ -521,7 +520,7 @@ function ReqBox({ reqs }) {
     <div className={`req-box ${left ? '' : 'ok'}`}>
       <h3>{left ? `✅ 필수 미션 ${reqs.length - left}/${reqs.length}` : '🎉 필수 미션을 모두 했어요!'}</h3>
       <ul>{reqs.map(r => <li key={r.id} className={r.ok ? 'got' : ''}><b>{r.ok ? '✔' : '○'} {r.label}</b><small>{r.desc}</small></li>)}</ul>
-      <p className="small">필수 미션 + 실습 시간을 채우고 교실 QR을 찍으면 패스 증명서가 나와요.</p>
+      <p className="small">패스 증명서는 실습 시간({passMinutes()}분)을 채우고 교실 QR을 찍으면 나와요. 미션을 다 못 해도 괜찮아요.</p>
     </div>
   );
 }
@@ -547,8 +546,7 @@ function Proof({ me, returned, passed, mins, goal, reqs, onPhoto, onBack, onCert
       ) : returned ? (
         <div className="pass-box no"><h2>교실 도착 완료</h2>
           {mins < goal && <p>실습 {mins}분 · 인정 기준 {goal}분에 {goal - mins}분 모자라요.</p>}
-          {reqs.some(r => !r.ok) && <p>아직 안 한 필수 미션: {reqs.filter(r => !r.ok).map(r => r.label).join(', ')}</p>}
-          <p className="small">빠진 것을 마저 하면 증명서가 나와요.</p></div>
+          <p className="small">인정 시간을 채우면 증명서가 나와요.</p></div>
       ) : (
         <button className="big" onClick={onBack}>🏫 {PRACTICE.room}에 돌아왔어요 (QR · 코드)</button>
       )}

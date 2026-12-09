@@ -25,7 +25,7 @@ export default function BackCheck({ me, code: given, inApp, onBack, onReturned, 
   if (me.returnedAt) {
     const mins = elapsedMin(me);
     const missing = requiredStatus(me.done).filter(r => !r.ok);
-    const ok = mins >= goal && !missing.length;
+    const ok = mins >= goal;   // 시간만 채우면 인정(12-09)
     return (
       <div className="page center">
         <div className="big-emoji">{ok ? '🎉' : '🏫'}</div>
@@ -34,7 +34,7 @@ export default function BackCheck({ me, code: given, inApp, onBack, onReturned, 
         {ok ? <button className="big" onClick={onCert}>🎓 실습 인정 패스 증명서 보기</button>
           : <>
             {mins < goal && <p className="warn">인정 기준에 {goal - mins}분 모자라요. 진행하시는 교수님께 말씀해 주세요.</p>}
-            {missing.length > 0 && <p className="warn">아직 안 한 필수 미션: {missing.map(r => r.label).join(', ')} — 앱으로 돌아가 마저 하면 증명서가 나와요.</p>}
+
           </>}
         {onBack && <button className="btn-sub" onClick={onBack}>앱으로 돌아가기</button>}
       </div>
@@ -43,7 +43,7 @@ export default function BackCheck({ me, code: given, inApp, onBack, onReturned, 
 
   const mins = elapsedMin(me);
   const missingNow = requiredStatus(me.done).filter(r => !r.ok);
-  const short = mins < goal || missingNow.length > 0;
+  const short = mins < goal;
   const check = (val, force) => {
     if (String(val || '').trim().toUpperCase() !== PRACTICE.backCode) { setErr('코드가 달라요. 교실 QR 아래 적힌 코드를 넣어 주세요.'); return; }
     if (short && !confirmShort && !force) { setConfirmShort(true); return; }
@@ -70,7 +70,6 @@ export default function BackCheck({ me, code: given, inApp, onBack, onReturned, 
       {confirmShort ? (
         <>
           {mins < goal && <p className="warn">아직 인정 기준({goal}분)에 {goal - mins}분 모자라요.</p>}
-          {missingNow.length > 0 && <p className="warn">아직 안 한 필수 미션: {missingNow.map(r => r.label).join(', ')}</p>}
           <p className="warn">지금 끝내면 패스 증명서가 나오지 않아요.</p>
           <button className="big" type="submit">그래도 지금 끝내기</button>
           <button type="button" className="btn-sub" onClick={() => setConfirmShort(false)}>조금 더 실습하기</button>

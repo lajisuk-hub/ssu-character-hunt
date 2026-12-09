@@ -231,7 +231,7 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
           <div>
             <small>마지막</small>
             <b>{PRACTICE.endClock}까지 {PRACTICE.returnGuide}로 돌아와 QR 찍기</b>
-            <em>실습 {passMinutes()}분 이상 + 챕터 4개 + QR이면 패스 증명서가 나와요</em>
+            <em>실습 {passMinutes()}분 이상 채우고 QR을 찍으면 패스 증명서가 나와요(미션을 다 못 해도 괜찮아요)</em>
             {allOk && <button className="go now" onClick={onBack}>🏫 돌아왔어요 (QR)</button>}
           </div>
         </li>

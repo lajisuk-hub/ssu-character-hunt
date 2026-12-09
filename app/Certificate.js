@@ -25,7 +25,7 @@ export default function Certificate({ me, onName, onBack }) {
   const [making, setMaking] = useState(true);
   const name = me.certName || me.name;
   const mins = elapsedMin(me);
-  const ok = !!me.returnedAt && mins >= passMinutes() && requiredOk(me.done);
+  const ok = !!me.returnedAt && mins >= passMinutes();
   const found = ALL_MISSIONS.filter(m => me.done?.[m.id]).length;
   const logs = Object.values(me.logs || {});
   const talks = logs.filter(l => l.kind === 'talk' || l.kind === 'voice').length;
