@@ -200,7 +200,7 @@ export default function Roadmap({ me, onSave, onGo, onBack, onMissions }) {
         <p className="eyebrow">3단계</p>
         <h2>✈️ 1년 뒤 나의 다짐</h2>
         <div className="rm-explain">
-          <p><b>1년 뒤의 나</b>는 어떤 모습이면 좋을까요? 나에게 보내는 다짐을 짧게 적고, 원하면 손그림도 그려요.</p>
+          <p><b>1년 뒤의 나</b>는 어떤 모습이면 좋을까요? 나에게 보내는 다짐을 짧게 적고, 마음에 드는 종이비행기를 골라요.</p>
           <p>「다짐 날리기」를 누르면 다짐이 <b>종이비행기</b>가 되어 숭실 캠퍼스 하늘을 날아다니고, 마무리 시간에 함께 봐요.</p>
           <p>✅ 실습이 끝나기 전, <b>마지막에</b> 남기면 좋아요.</p>
         </div>
@@ -299,7 +299,7 @@ export function NextSteps({ me, onGo, onRoadmap, onBack }) {
     return (
       <div className="next-steps">
         <b>🧭 다음엔 무엇을 할까요?</b>
-        <p className="small">「나만의 로드맵」을 만들면 다음 일정을 차례로 안내해 드려요.</p>
+        <p className="small">「오늘 일정표」를 만들면 다음 일정을 차례로 안내해 드려요.</p>
         <button className="big" onClick={onRoadmap}>📋 오늘 할 것 고르기</button>
       </div>
     );
@@ -323,7 +323,7 @@ export function NextSteps({ me, onGo, onRoadmap, onBack }) {
           </li>
         ))}
       </ol>
-      {!todo.length && left.length > 0 && <p className="small">남은 챕터에서 할 것을 로드맵에서 골라 주세요.</p>}
+      {!todo.length && left.length > 0 && <p className="small">남은 것은 「📋 오늘 일정」에서 골라 주세요.</p>}
       <button className="btn-line" onClick={onRoadmap}>📋 내 오늘 일정표 보기</button>
     </div>
   );

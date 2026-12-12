@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PLACES, NEAR_METERS, TYPE_LABEL, PRACTICE, TALKS, passMinutes, talkById, MISSION_GROUPS, ALL_MISSIONS, youtubeId, HERO_CHARS, INTRO_TEXT, PLANES, requiredStatus, requiredOk, REQUIRED_TAG } from '../lib/content';
-import { cleanName, cleanSid, loadPlayer, mergePlayer, savePlayer, uploadPhoto, uploadBlob, elapsedMin, loadVisits, visitMin } from '../lib/store';
+import { cleanName, cleanSid, loadPlayer, mergePlayer, savePlayer, uploadPhoto, uploadBlob, elapsedMin, loadVisits, visitMin, isOldRecord } from '../lib/store';
 import { Recorder } from './Extras';
 import MapView from './MapView';
 import Certificate from './Certificate';
@@ -11,7 +11,15 @@ import Roadmap, { roadmapCampus, NextSteps, roadmapAllDone, FinishGuide } from '
 import BackCheck from './BackCheck';
 
 export const KEY = 'ssu-practice-player';
-export const readLocal = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+export const readLocal = () => {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (!isOldRecord(s)) return s;
+    // 본 실습 전 시험 때 남은 기록이면 지우고 첫 화면부터(12-12)
+    Object.keys(localStorage).filter(k => k === KEY || k.startsWith('ssu-finish-') || k.startsWith('ssu-alarm-')).forEach(k => localStorage.removeItem(k));
+    return null;
+  } catch { return null; }
+};
 export const writeLocal = v => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* 저장 안 돼도 서버에 남는다 */ } };
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const hm = t => { const d = new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -308,7 +316,7 @@ export default function Game() {
           {tab === 'mission' && (
             <>
               <h2>🎯 미션 고르기</h2>
-              <p className="muted">여러 묶음 가운데 하고 싶은 미션을 골라서 해요. 꼭 할 4가지는 「🧭 로드맵」에서 챕터별로 골라요. 나머지는 다 하지 않아도 돼요. 미션 답은 마무리 시간에 함께 나눠요.</p>
+              <p className="muted">여러 묶음 가운데 하고 싶은 미션을 골라서 해요. 꼭 할 것은 「📋 오늘 일정」에서 골라요. 나머지는 다 하지 않아도 돼요. 미션 답은 마무리 시간에 함께 나눠요.</p>
               <p className="small">완료 {ALL_MISSIONS.filter(m => done[m.id]).length}/{ALL_MISSIONS.length}</p>
               <ReqBox reqs={reqs} />
               <button className="big" onClick={() => setTab('plan')}>📋 나의 오늘 일정표 보기</button>
@@ -489,7 +497,7 @@ function Intro({ me, onStart, onOut }) {
       <div className="intro-box">{INTRO_TEXT.map(t => <p key={t}>{t}</p>)}</div>
       <a className="guide-link" href="/guide">🎬 사용법 영상 보기 (3분 41초)</a>
       <ol className="steps">
-        <li><b>「실습 시작」을 누르면 시간이 재지기 시작해요.</b> 먼저 <b>「오늘 할 것」 3가지(생각 나누기·숭실대 찾기·1년 뒤 다짐)를 골라 「🧭 나만의 로드맵」</b>을 만들어요. 그 순서대로 하면 돼요.</li>
+        <li><b>「실습 시작」을 누르면 시간이 재지기 시작해요.</b> 먼저 <b>「오늘 할 것」 3가지(생각 나누기·숭실대 찾기·1년 뒤 다짐)를 골라 「📋 오늘 일정표」</b>를 만들어요. 그 순서대로 하면 돼요.</li>
         <li><b>🎬 영상을 보고 소감을 남겨요.</b> (영상 3개)</li>
         <li><b>❓ 질문 목록에서 마음에 닿는 질문을 골라</b> 내 생각을 정리해 적어요.</li>
         <li><b>🎙 짝과 토론해요.</b> 질문 하나를 골라 동료와 이야기 나누며 녹음하고, 정리본을 올려요.</li>
